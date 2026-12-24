@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Self-hosted exception tracking, request timelines, alerts and incident management for Laravel PHP and Laravel Go.">
+  <title>CorrelateOps — Self-hosted Laravel monitoring</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CorrelateOps for Laravel PHP and Laravel Go">
+  <meta property="og:description" content="Trace a slow checkout, set up alerts and investigate incidents inside your Laravel app.">
+  <meta property="og:image" content="https://correlateops.github.io/overview.png">
+  <meta property="og:image:alt" content="A sample CorrelateOps dashboard showing alerts and checkout incidents">
+  <meta name="theme-color" content="#082535">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="top">
+    <header class="wrap">
+      <a class="brand" href="#main"><img src="mark.svg" width="38" height="38" alt="">CorrelateOps</a>
+      <nav aria-label="Main"><a href="#investigate">How it works</a><a href="php.html" id="docs">Docs</a><a href="php-faq.html" id="faq">FAQ</a>
+        <a class="repo" href="https://github.com/correlateops" aria-label="CorrelateOps on GitHub">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+  </div>
+  <main id="main" tabindex="-1">
+    <div class="top"><div class="wrap hero">
+      <div class="intro">
+        <h1>Laravel monitoring<br><span>on your server.</span></h1>
+        <p>Find slow queries, trace failed requests and manage incidents inside your app. Your events stay in your database.</p>
+        <fieldset id="choices" disabled>
+          <legend class="sr">Select a package</legend>
+          <label><input type="radio" name="framework" value="php" checked><span>Laravel PHP</span></label>
+          <label><input type="radio" name="framework" value="go"><span>Laravel Go</span></label>
+        </fieldset>
+        <div class="command">
+          <code id="install">composer require correlateops/laravel-php</code>
+          <button type="button" id="copy" disabled aria-label="Copy installation command" title="Copy installation command">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V6a3 3 0 0 1 3-3h8a2 2 0 0 1 2 2"/>
+            </svg>
+          </button>
+        </div>
+        <div class="links"><a id="guide" href="php.html#installation">Installation guide <span aria-hidden="true">→</span></a><span role="status" id="status"></span></div>
+        <noscript><a href="go.html#installation">Laravel Go installation guide</a></noscript>
+      </div>
+      <figure>
+        <button id="enlarge" disabled aria-label="Enlarge dashboard screenshot" aria-haspopup="dialog">
+          <img id="product" src="overview.png" width="2700" height="2020" fetchpriority="high" alt="The PHP demo shows two active incidents, recent signals and a 24-hour event chart.">
+        </button>
+        <figcaption><span id="caption">Overview · Laravel PHP demo</span><button id="open" disabled aria-haspopup="dialog">Enlarge <span aria-hidden="true">⤢</span></button></figcaption>
+      </figure>
+    </div></div>
+  <section class="wrap story" id="investigate" aria-labelledby="story-title">
+    <div>
+      <h2 id="story-title">Why was checkout slow?</h2>
+      <p>Open a slow request and follow its timeline. <span id="hint"></span></p>
+      <a href="php-investigation.html#request-and-job-correlation" id="capture">Explore event correlation <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="trace">
+      <div class="trace-heading"><strong>Example request</strong><code>POST /checkout</code></div>
+      <div role="group" aria-label="Example event durations">
+        <button aria-pressed="false" data-key="0"><span>HTTP request</span><i style="--width:100%;--start:0%"></i><strong>1,480 ms</strong></button>
+        <button aria-pressed="false" data-key="1"><span>Database query</span><i style="--width:19.39%;--start:6%"></i><strong>287 ms</strong></button>
+        <button aria-pressed="true" data-key="2"><span>Outgoing HTTP</span><i style="--width:56.08%;--start:32%"></i><strong>830 ms</strong></button>
+      </div>
+      <p id="insight" aria-live="polite">The outgoing call took 830 ms, more than half the request. Compare other calls to that destination.</p>
+    </div>
+  </section>
+  <section class="setup" id="setup" aria-labelledby="setup-title">
+    <div class="wrap">
+      <h2 id="setup-title">Get started with <span id="which">Laravel PHP</span></h2>
+      <ol>
+        <li><h3>Install the dashboard</h3><p id="steps">Run the Composer command above, then <code>php artisan correlateops:install</code>. Review the migrations and create a separate administrator.</p></li>
+        <li><h3>Record your first event</h3><p id="verify">In a development app with notifications off, run <code>php artisan correlateops:test --event</code>. Follow the Event ID into the dashboard.</p></li>
+        <li><h3>Decide when to alert</h3><p>Choose an event, a threshold and a time window. Start with a dashboard alert, then add email, chat or a webhook. Use the scheduler for automatic checks.</p></li>
+      </ol>
+      <div class="actions">
+        <a class="cta" href="php.html#verify-your-first-alert" id="alert">Try your first alert <span aria-hidden="true">→</span></a>
+        <a id="source" href="https://github.com/correlateops/laravel-php">View source on GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
+  </main>
+  <footer class="wrap">
+    <span>CorrelateOps</span>
+    <a href="php.html">PHP docs</a>
+    <a href="go.html">Go docs</a>
+    <a href="php-releases.html" id="releases">Release notes</a>
+    <a href="php-license.html" id="terms">Community License</a>
+    <a href="php-security.html" id="security">Security</a>
+    <a href="#main">Back to top ↑</a>
+  </footer>
+  <dialog aria-label="Demo dashboard">
+    <div><button id="close" autofocus>Close ×</button></div>
+    <a id="fullsize" href="overview.png" aria-label="Open full-size screenshot in this tab"><img alt="" id="zoom"></a>
+  </dialog>
+</body>
+</html>

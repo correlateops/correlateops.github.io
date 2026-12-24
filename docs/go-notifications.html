@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Notifications for CorrelateOps on Laravel Go v0.1.1. Start with dashboard-only alerts.">
+  <title>Notifications · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-notifications.html">Laravel PHP</a><a href="go-notifications.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html" aria-current="page">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Notifications</h1>
+        <h2 id="choose-notification-channels">Choose notification channels</h2>
+<p>Start with dashboard-only alerts. Review host configuration and destination access, then opt in per rule. Try a <a href="go-webhooks.html">local webhook preview</a> before configuring any live endpoint. See <a href="go-delivery.html">queued delivery</a> for worker and cache setup. Never enable live destinations on a rehearsal host.</p>
+<h3 id="test-a-notification">Test a notification</h3>
+<p>Sign in and open <strong>Setup → Test notifications</strong>. Each available channel offers either a local preview or a live test. The preview shows the test message without contacting a provider. A live test requires explicit confirmation and uses the host's configured destination immediately, even when alert delivery normally uses a queue. Tests do not create alerts, change rules or retry automatically.</p>
+<p>Each channel allows one test per minute across administrators in the same service and environment. Forms expire after ten minutes and a changed destination requires renewed consent. The five latest attempts per channel retain the administrator ID, channel, time, test ID and outcome. They omit destinations, provider responses and message content. Check the destination before repeating an unconfirmed attempt. Transport acceptance does not prove receipt.</p>
+<p>Live tests require a committed attempt before sending. If your application wraps requests in a database transaction, exclude the test POST route <code>/correlateops/setup/notifications</code> from that transaction. Retain the usual session, administrator and CSRF protections. Configure receivers to recognize the <a href="go-webhooks.html#test-notifications">webhook test payload</a>.</p>
+<h3 id="email">Email</h3>
+<p>Set <code>CORRELATEOPS_ALERT_EMAIL</code> to a trusted mailbox, or assign <code>monitor.AlertEmail</code> in the host. A log mailer prepares an authenticated dashboard preview without sending. To register the included SMTP transport, set <code>monitor.EnableSMTP = true</code> before package registration. Keep it off if the host already supplies a mailer named <code>smtp</code>.</p>
+<pre tabindex="0"><code class="language-dotenv">MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.test
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=alerts@example.test
+MAIL_FROM_NAME=&quot;Checkout&quot;
+CORRELATEOPS_ALERT_EMAIL=oncall@example.test
+</code></pre>
+<p>Provide <code>MAIL_USERNAME</code> and <code>MAIL_PASSWORD</code> together through the host secret store when authentication is required. Use <code>tls</code> for STARTTLS on port 587 or <code>ssl</code> for implicit TLS on port 465. With no explicit encryption setting, <code>MAIL_SCHEME=smtps</code> selects implicit TLS. Set a stable <code>APP_KEY</code> and a trusted HTTPS <code>APP_URL</code> for dashboard links. Run <code>laravel correlateops:mail-check</code> on each process configuration. This checks local settings without authenticating or sending. Restart web, scheduler and worker processes after changes. Select <strong>Dashboard and email</strong> on each intended rule, then save.</p>
+<h3 id="chat">Chat</h3>
+<p>Set <code>monitor.PreviewChat = true</code> for a local simulation. For real notifications configure the channel in the host and explicitly select it in <strong>Rules</strong>. Use <code>CORRELATEOPS_ALERT_SLACK_URL</code>, <code>CORRELATEOPS_ALERT_DISCORD_URL</code> or both <code>CORRELATEOPS_ALERT_TELEGRAM_TOKEN</code> and <code>CORRELATEOPS_ALERT_TELEGRAM_CHAT_ID</code>. Setup lists the missing settings. Each chat receives the alert ID, category, severity and opening count.</p>
+<p><strong>Alerts</strong> shows delivery results. Changing destinations requires fresh approval. Acknowledgment and resolution stop unclaimed messages. Pending messages expire after 24 hours. An uncertain result stops retries. Check provider records before sending anything manually. <code>laravel correlateops:deliver</code> processes due notifications directly and can contact all enabled destinations.</p>
+<p>Read the <a href="go-security.html">security guidance</a>, <a href="go-releases.html">change history</a>, <a href="go-upgrade.html">upgrade and rollback guide</a> and <a href="go-removal.html">removal guide</a>.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-rules.html"><span>Previous</span>Alerts and incidents</a><a href="go-delivery.html"><span>Next</span>Queue workers</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#choose-notification-channels">Choose notification channels</a><a href="#test-a-notification">Test a notification</a><a href="#email">Email</a><a href="#chat">Chat</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

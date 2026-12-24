@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Upgrades for CorrelateOps on Laravel PHP v0.1.2. Check the release notes for supported starting versions and persistent formats before changing the package.">
+  <title>Upgrades · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-upgrade.html" aria-current="page">Laravel PHP</a><a href="go-upgrade.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html" aria-current="page">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Upgrades</h1>
+        <p>Check the <a href="php-releases.html">release notes</a> for supported starting versions and persistent formats before changing the package. Keep the application's Composer lockfile with the deployment artifact and retain the previous artifact for rollback. The package name is <code>correlateops/laravel-php</code>, the namespace is <code>CorrelateOps\LaravelPhp</code> and Laravel discovers the service provider.</p>
+<h2 id="check-the-starting-state">Check the starting state</h2>
+<p>The upgrade rehearsal starts with eight creation migrations, integer keys, the original private settings and the same Laravel major. The storage suite also checks a seven-migration SQLite layout. See <a href="php-storage.html#local-database-schema">the schema baseline</a> for required keys and constraints. A compatible layout can have missing performance indexes. Review those separately. A database with string primary keys, unknown history, edited migration contents, conflicting copies or incomplete DDL needs a migration plan specific to that database. Stop before applying changes.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Host requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local capture</td>
+<td>A supported Laravel connection shared across producers and workers, with read access to settings and write access for dashboard changes</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>Application key, persistent sessions and cache, an independent administrator and a protected route</td>
+</tr>
+<tr>
+<td>Detection, notifications and scheduled pruning</td>
+<td>A running Laravel scheduler or equivalent command runner and a working shared lock store when multiple instances run</td>
+</tr>
+<tr>
+<td>Alert email</td>
+<td>An explicit recipient, sender and working delivery mailer. Other channels need their own configured destinations</td>
+</tr>
+<tr>
+<td>Queued local storage</td>
+<td>An isolated database jobs table or Redis queue, stable encryption keys, matching destination and dedicated worker</td>
+</tr>
+<tr>
+<td>Optional remote driver</td>
+<td>An explicitly configured destination and credential. Its encrypted queue has separate <a href="php-delivery.html#optional-encrypted-database-queue">requirements</a></td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Inventory service, environment, database connection, table prefix, dashboard path and settings revision. Pin the old service name before renaming the application. Record a known Event ID, an alert link, active counts, monitor cursors, queue depth and pending deliveries.</li>
+<li>Pause package schedules and upstream producers for the maintenance window. <a href="php-settings.html#drain-the-local-queue">Drain queued work</a> under the original configuration before changing destinations, keys or queue names. Preserve pending and failed work. Keep live notification senders paused throughout the rehearsal.</li>
+<li>Retain the previous code, published files, configuration, keys and any earlier private settings including lock files. Make the old directory available to the installation process during the <a href="php-settings.html#keep-settings-across-releases">one-time import</a>. Take a consistent backup of the selected database and migration ledger. Verify restoration on an isolated copy with private cache, jobs, files and simulated transports. Include host tables when they share the database.</li>
+<li>Build and validate the candidate with the host's resolved dependencies and deploy to one offline instance. Keep the same framework major during this rehearsal. Run the following in the host directory before ordinary host migrations can pick up published package files.</li>
+</ol>
+<pre tabindex="0"><code class="language-sh">php artisan config:clear
+php artisan route:clear
+php artisan correlateops:install --plan
+</code></pre>
+<h2 id="apply-the-selected-topology">Apply the selected topology</h2>
+<p>The full installer chooses the connection from the effective configuration. Check the printed connection and database driver against the host. Review pending files and the migration history before continuing. Use one deployment process.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Topology</th>
+<th>Confirm the migration location</th>
+<th>Inspect the ledger</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Default connection</td>
+<td><code>database/migrations</code></td>
+<td><code>php artisan migrate:status --path=database/migrations</code></td>
+</tr>
+<tr>
+<td>Separate connection named monitor</td>
+<td><code>CORRELATEOPS_CONNECTION=monitor</code> and <code>database/correlateops</code></td>
+<td><code>php artisan migrate:status --database=monitor --path=database/correlateops</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For <strong>either full local installation</strong> use the following commands. For a reviewed unattended upgrade append <code>--force --no-interaction</code> to the upgrade command. It does not create an administrator or change scheduling preferences.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:install --upgrade
+php artisan correlateops:install --plan
+php artisan correlateops:test
+</code></pre>
+<p>Expect five pending migrations from the eight-migration baseline, six from the seven-migration SQLite fixture, three from ten migrations, two after execution links or just one after retention scans. Expect zero after application. The additions cover evidence windows, detection progress and failures, execution links, retention scans and <code>correlateops_settings</code>. Run the installer for each scope that has earlier private settings, even if the table already exists. Plan for index creation and possible write locks on large tables. Existing history is retained. The installer leaves existing files intact and accepts a consistent LF or CRLF conversion. A retry should leave the same IDs and migration records.</p>
+<p><strong>Partial installation.</strong> The full installer completes all features. To stay partial, use only the relevant <a href="php-signals.html#detect-recurring-exceptions">Signals</a> and <a href="php-rules.html#configure-monitor-rules">monitor</a> publish tags and file-specific migration commands. For a separate connection substitute <code>database/correlateops/</code> and add <code>--database=monitor</code>. Review <a href="php-setup.html#earlier-published-copies">earlier published copies</a> before moving anything. Existing Events-only hosts need Settings too. Run <a href="php-storage.html#install-capture-only">the capture-only upgrade</a> with the old files available to import preferences without adding other features. To add <a href="php-investigation.html#request-and-job-correlation">request and job timelines</a> independently, apply the <code>correlateops-execution-migrations</code> tag and its file after the Events migration. If you have Signals, use <a href="php-retention.html#catching-up-safely">the retention migration</a> to let pruning advance beyond protected pages. Without it, a large held prefix may prevent cleanup. Dropping that table loses the saved positions and the next sweep starts from the beginning.</p>
+<p><strong>Remote-only installation.</strong> Skip the local installer. Keep the existing driver, credential, destination and worker configuration. Check with <code>php artisan correlateops:doctor</code>. The remote connection test can send an event, so keep it out of an isolated upgrade rehearsal.</p>
+<p><strong>Mixed versions</strong> — Unlinked events stay readable. A previous producer or storage worker can leave new events without links. A new writer can retry an older table without the missing column. Upgrade storage before resuming producers to avoid missing-column diagnostics in database logs. The package does not infer a past request from timestamps or rewrite old events. Keep the column during application rollback. Removing it also removes the links, and redeploying cannot recreate them.</p>
+<h2 id="verify-and-resume">Verify and resume</h2>
+<p>Rebuild only the caches the application uses. Restart the affected workers, scheduler and long-lived web processes through their process manager. Run the following checks after the new code is active.</p>
+<pre tabindex="0"><code class="language-sh">php artisan config:cache
+php artisan route:cache
+php artisan schedule:list
+php artisan correlateops:doctor --json
+</code></pre>
+<p>Compare the database settings revision, capture choices and time zone on each host. Sign in again, find the known event by ID and follow its alert and incident links. Compare pending work and history. Check <code>correlateops:doctor --queue</code> when queues are used. With synthetic data and fake transports on the restored copy, verify a repeated detector run creates no duplicate alert or notification. Resume production in stages. Stop if connection use, failed writes or queue age rises, scope changes, evidence disappears or delivery targets change unexpectedly.</p>
+<h2 id="signed-webhook-recovery">Signed webhook recovery</h2>
+<p>Run <code>php artisan correlateops:notify --status</code> before restarting detection. It checks settings and local delivery history without sending. <a href="php-notifications.html#repair-a-missed-webhook">Repair an invalid webhook</a> before resuming if every opening must reach the receiver. Restart all long-running detectors together. An older detector can still roll back a batch on invalid settings.</p>
+<p>With this change, detection saves the repeated exception Alert, its evidence and a failed delivery together when enabled settings are invalid. Exit status 1 reports a partial run. Check the Alert in the dashboard. No destination was verified, so fixing the settings, running detection again or reverting the code cannot replay that delivery. Existing pending deliveries stay bound to the original destination. A storage failure still rolls back the affected transaction. The outbox schema is unchanged.</p>
+<h2 id="query-source-compatibility">Query source compatibility</h2>
+<p><a href="php-investigation.html#investigate-slow-queries">Record query sources</a> is optional and local. The feature adds no migration or environment variable. Earlier settings load with it off. Existing events keep their original data.</p>
+<p>Deploy the new reader to every web process, queue worker and scheduled process before opting in. Older readers reject the additional settings field and can pause capture or pruning. After saving, restart long-running processes and check the revision in <strong>Capture health</strong>. To return to the preceding build, uncheck <strong>Record query sources</strong> with the new dashboard, save and restart the producers. The off setting omits the extra field. Drain queued work and check the other compatibility limits below before rolling back. Stored source labels remain subject to normal retention.</p>
+<p>If an older process starts while query sources are on, <code>php artisan correlateops:doctor</code> can report both Capture and Settings as unavailable. Keep that process stopped. Use the newer application to turn off the setting. Preserve the private settings file. Saving creates a new revision, even if the choices match an earlier policy. After restarting, compare each producer with the revision <strong>after</strong> the save. Verify capture with a synthetic event in an isolated copy before resuming production.</p>
+<h2 id="failure-detail-compatibility">Failure detail compatibility</h2>
+<p><a href="php-investigation.html#investigate-a-failure">Record failure details</a> is a separate local option. Existing settings load with it off. Historical traces use the frames already stored. This change adds no migration, environment variable or backfill.</p>
+<p>Deploy the new reader to all web processes, workers and scheduled processes before enabling it. An older reader can reject the extra settings field and pause capture or pruning. After saving, restart long-running processes and check the revision in <strong>Capture health</strong>. Before rolling back, turn off <strong>Record failure details</strong> with the newer dashboard, save, restart producers and drain queued work. Saving with it off omits the additional field. Older dashboards ignore the extra event details.</p>
+<h2 id="recovery-limits">Recovery limits</h2>
+<ul>
+<li>File-based releases read the original JSON and ignore all subsequent database edits. Keep that private backup for rollback and verify the intended capture and retention choices before restarting old processes. Never allow old and new processes to edit settings concurrently.</li>
+<li>Before any incompatible write, an application-only rollback is a candidate if the old build has been rehearsed with the current schema, published migrations, settings, keys and jobs. Restore the matching cache configuration and restart affected processes. Leave additive tables in place and prevent older code from running scheduled pruning or detection against an unverified layout.</li>
+<li>The job rehearsal covers a local batch and simulated remote reports on specific builds with unchanged keys, destination and settings. The query source rehearsal separately checks a compatible policy after opt-out. Neither establishes that an older worker can read jobs containing newer fields. Drain those jobs with the newer code. Restore a compatible policy before starting older readers and reconcile choices made since the backup.</li>
+<li>If an upgrade stops mid-migration, keep producers and consumers paused. Compare tables, constraints and migration records with the backup. Resolve the specific conflict and rerun the preview. For incompatible writes, recover the compatible application and data together on a verified copy, reconcile later events and already delivered messages, and only then restore service. Avoid whole-batch rollbacks on a shared connection. Never reset a database to upgrade.</li>
+</ul>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-remote.html"><span>Previous</span>Remote reporting</a><a href="php-removal.html"><span>Next</span>Removal</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#check-the-starting-state">Check the starting state</a><a href="#apply-the-selected-topology">Apply the selected topology</a><a href="#verify-and-resume">Verify and resume</a><a href="#signed-webhook-recovery">Signed webhook recovery</a><a href="#query-source-compatibility">Query source compatibility</a><a href="#failure-detail-compatibility">Failure detail compatibility</a><a href="#recovery-limits">Recovery limits</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

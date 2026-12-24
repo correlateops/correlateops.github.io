@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Notifications for CorrelateOps on Laravel PHP v0.1.2. The optional signed webhook sends an HTTPS request when a repeated exception Alert opens or a monitor rule explicitly selects it.">
+  <title>Notifications · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-notifications.html" aria-current="page">Laravel PHP</a><a href="go-notifications.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html" aria-current="page">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Notifications</h1>
+        <h2 id="send-alert-notifications">Send Alert notifications</h2>
+<p>The optional signed webhook sends an HTTPS request when a repeated exception Alert opens or a monitor rule explicitly selects it. It works with a self-hosted receiver. It is disabled by default and independent of remote event reporting. Existing Alerts, later matches, acknowledgements and resolutions do not queue messages.</p>
+<h3 id="set-up-delivery">Set up delivery</h3>
+<ol>
+<li><a href="php-rules.html#manage-local-alerts">Install Alerts</a> and publish the outbox migration. Run it on the monitoring connection before enabling notifications. For a separate database, <a href="php-setup.html#separate-monitoring-database">change both the connection and the migration path</a>.</li>
+</ol>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-notification-migrations
+php artisan migrate --path=database/migrations/2026_12_15_000004_create_correlateops_outbox_table.php
+</code></pre>
+<ol start="2">
+<li>Set <code>CORRELATEOPS_ALERT_WEBHOOK_SECRET</code> in your secret store and share it with the receiver. Use a new random value of 32 to 512 bytes, for example the output of <code>openssl rand -hex 32</code>. Configure a dedicated HTTPS URL with a hostname, optional port and simple path. Leave credentials, query strings and fragments out of the URL.</li>
+</ol>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_ALERT_WEBHOOK_URL=https://monitor.example.org/hooks/alerts
+CORRELATEOPS_ALERT_WEBHOOK_ENABLED=true
+</code></pre>
+<ol start="3">
+<li>Rebuild cached configuration with <code>php artisan config:cache</code> if used and restart long-lived processes. Run <code>php artisan correlateops:notify --status</code> to validate settings and inspect counts for this service and environment. This check makes no HTTP requests.</li>
+<li>Check the <a href="php-signals.html#schedule-detection">scheduler</a>. The package schedule includes both commands. If you manage your own schedule, include the sender after detection.</li>
+</ol>
+<p>The detector stores the opening severity and occurrence count with the Alert in one transaction. The sender runs separately and needs no queue worker. Turning off event capture alone does not stop scheduled processing of stored data.</p>
+<h3 id="repair-a-missed-webhook">Repair a missed webhook</h3>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Condition at a repeated exception Alert opening</th>
+<th>Result</th>
+<th>Operator action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Webhook disabled</td>
+<td>The Alert opens without a delivery record.</td>
+<td>Enable delivery for future openings if needed.</td>
+</tr>
+<tr>
+<td>Enabled with a valid URL and signing secret</td>
+<td>A pending delivery is bound to the URL.</td>
+<td>Run the sender on schedule.</td>
+</tr>
+<tr>
+<td>Enabled with invalid settings</td>
+<td>The Alert, evidence and a failed delivery are saved together. No destination is stored and no attempt is made.</td>
+<td>Repair settings for new Alerts. Review the missed Alert in the dashboard.</td>
+</tr>
+<tr>
+<td>Required outbox missing or a write fails</td>
+<td>The affected transaction rolls back.</td>
+<td>Repair the installation or storage, then rerun <code>php artisan correlateops:signals</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a configuration failure, <code>correlateops:signals</code> exits with status 1 and reports the number of failed opening webhooks in that batch. The previous successful detection time stays in place. Other groups and independent monitors can still progress. A later run with no new failures can succeed even while the settings need repair. Check the stored delivery outcomes in <strong>Capture health</strong>.</p>
+<p>Run <code>php artisan correlateops:doctor</code> and <code>php artisan correlateops:notify --status</code> to identify the affected setting without sending anything. Fix the URL or signing secret, rebuild cached configuration if used and restart long-running schedulers and workers. Run both checks again. Failed openings stay in history until pruning. Fixing the configuration cannot replay them. A previously verified, paused message can resume only for its original URL before expiry.</p>
+<h3 id="receiver-contract">Receiver contract</h3>
+<p>The receiver gets a JSON POST with the following fields. The Alert ID identifies the dashboard record at <code>/correlateops/alerts/{alert_id}</code> under the default path. No rule names, raw evidence, exception text or admin details are sent.</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;type&quot;: &quot;alert.opened&quot;,
+  &quot;alert_id&quot;: &quot;01912345-1234-7123-8123-123456789012&quot;,
+  &quot;service&quot;: &quot;checkout&quot;,
+  &quot;environment&quot;: &quot;production&quot;,
+  &quot;severity&quot;: &quot;critical&quot;,
+  &quot;occurrences&quot;: 10,
+  &quot;opened_at&quot;: &quot;2026-12-15T12:15:00.000000Z&quot;
+}
+</code></pre>
+<p>Verify <code>X-CorrelateOps-Signature</code> using the shared secret, the exact <code>X-CorrelateOps-Timestamp</code> header in Unix seconds and the original request body. For example, a Laravel receiver can check the signature before handling the message.</p>
+<pre tabindex="0"><code class="language-php">$timestamp = (string) $request-&gt;header('X-CorrelateOps-Timestamp');
+abort_unless(ctype_digit($timestamp) &amp;&amp; abs(time() - (int) $timestamp) &lt;= 300, 401);
+$expected = 'v1='.hash_hmac('sha256', $timestamp.'.'.$request-&gt;getContent(), $secret);
+abort_unless(hash_equals($expected, (string) $request-&gt;header('X-CorrelateOps-Signature')), 401);
+</code></pre>
+<p>Deduplicate by the signed <code>alert_id</code> for at least 24 hours. It also appears in <code>Idempotency-Key</code>. Return a small 2xx response after accepting the message, including for a duplicate. A worker can lose its response after the receiver accepts the request. Retries reuse the body and ID and sign each attempt with the current timestamp.</p>
+<h3 id="retries-monitoring-and-rollback">Retries, monitoring and rollback</h3>
+<ul>
+<li>Each run processes at most ten due rows. A request has a 500 ms connection timeout and a two-second overall timeout. The sender reserves an attempt for 60 seconds so another run can recover interrupted work.</li>
+<li>Selected connection failures and HTTP 408, 429, 500, 502, 503 and 504 can retry. The minimum delays are 5, 30 and 120 seconds with up to 20% jitter. HTTP 429 and 503 can extend the delay with <code>Retry-After</code>. The next scheduled run after the delay makes the attempt. There are at most four attempts within 24 hours. Redirects are never followed.</li>
+<li>Open an Alert to see its notification state and attempt count. Accepted means the receiver returned 2xx. The command exits unsuccessfully for new terminal failures. Check <code>--status</code> for stored totals. When an Alert has already been acknowledged or resolved, the next due attempt is cancelled. A request already in flight can still finish.</li>
+<li>For the original repeated exception queue, setting <code>CORRELATEOPS_ALERT_WEBHOOK_ENABLED=false</code> and refreshing configuration stops new messages and pauses delivery. Pending work still expires. Changing the URL causes queued work for the previous URL to fail without sending it to the new destination. Coordinate secret rotation with the receiver. Only the URL hash is stored for destination matching.</li>
+<li>Pruning an Alert also removes its notification record. To uninstall, disable the channel, refresh configuration, remove the sender schedule and let running commands finish. Roll back the notification migration before Alerts. This permanently deletes pending work and notification history while preserving Alerts.</li>
+</ul>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-rules.html"><span>Previous</span>Alerts and rules</a><a href="php-incidents.html"><span>Next</span>Incident management</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#send-alert-notifications">Send Alert notifications</a><a href="#set-up-delivery">Set up delivery</a><a href="#repair-a-missed-webhook">Repair a missed webhook</a><a href="#receiver-contract">Receiver contract</a><a href="#retries-monitoring-and-rollback">Retries, monitoring and rollback</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

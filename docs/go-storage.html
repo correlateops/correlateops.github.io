@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Database support for CorrelateOps on Laravel Go v0.1.1. CorrelateOps uses the Laravel Go application&#x27;s default connection.">
+  <title>Database support · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-storage.html">Laravel PHP</a><a href="go-storage.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html" aria-current="page">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Database support</h1>
+        <p>CorrelateOps uses the Laravel Go application's default connection. Register the corresponding driver in the application's <code>laravel.Options.Drivers</code> and use the matching <code>DATABASE_URL</code> scheme. The package needs no separate database settings. Keep the application name, environment and connection consistent across the web server, scheduler and workers.</p>
+<h2 id="driver-matrix">Driver matrix</h2>
+<p>The package targets Go 1.27 and Laravel Go v0.4.0. These are the four database dialects provided by this framework version.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Database</th>
+<th>URL prefix</th>
+<th>Host driver from <code>go.laravel.com/db</code></th>
+<th>Verification target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite</td>
+<td><code>sqlite:</code></td>
+<td><code>sqlite.Driver</code></td>
+<td>In-memory package suite with the race detector</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>postgres://</code></td>
+<td><code>postgres.Driver</code></td>
+<td>PostgreSQL 16, package tests and Go demo</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td><code>mysql://</code></td>
+<td><code>mysql.Driver</code></td>
+<td>MySQL 8.0, locally tested on 8.0.46</td>
+</tr>
+<tr>
+<td>MariaDB</td>
+<td><code>mariadb://</code></td>
+<td><code>mysql.Driver</code></td>
+<td>MariaDB 10.11, locally tested on 10.11.14</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the MariaDB scheme on a MariaDB server so Laravel selects the correct SQL dialect. For example, an application using either MySQL or MariaDB imports <code>go.laravel.com/db</code> and <code>go.laravel.com/db/mysql</code> and includes <code>Drivers: []db.Driver{mysql.Driver},</code> in its existing options.</p>
+<h2 id="installation-and-upgrades">Installation and upgrades</h2>
+<p>Follow the <a href="go.html">installation guide</a>. Back up populated databases first. Stop old processes, including scheduled cleanup, before migrating. Review <code>laravel migrate:status</code>, run <code>laravel migrate</code> and confirm <code>laravel correlateops:doctor</code> succeeds. Check the active scope, retention and any restored cleanup schedule before restarting.</p>
+<p>Doctor reads writer metadata to check column types and minimum capacities without inserting sample rows. On PostgreSQL, MySQL and MariaDB, a shortened service name column or a 32-bit event timestamp can block readiness. SQLite ignores declared text lengths, so doctor checks type affinity there. If a column is flagged, compare the named field with the package migrations and rehearse the correction on a backup before changing the writer.</p>
+<p>New MySQL and MariaDB tables use InnoDB, <code>utf8mb4</code> and <code>utf8mb4_bin</code>. This preserves four-byte characters in handoff notes and distinguishes accented administrator addresses even when the database defaults to a different encoding or collation. A migration already recorded by Laravel will not rerun. If you experimented with these drivers before this preview, check the existing monitoring tables for compatible storage engines and collations before using them.</p>
+<p>MySQL and MariaDB schema changes can commit before an entire migration finishes. If an upgrade fails, keep writes stopped and compare the schema with the last successful migration. Restore a verified backup before retrying when changes are only partly applied. Never use <code>migrate:fresh</code> on a database with data to preserve.</p>
+<h2 id="local-integration-checks">Local integration checks</h2>
+<p>These commands need the development checkout and its private fixtures. Run them separately from the package directory. Choose one server per test process. Reserve a disposable cluster for integration checks. Keep application credentials and production data out of these servers.</p>
+<pre tabindex="0"><code class="language-sh">go test -race -count=1 ./...
+OPS_GO_TEST_POSTGRES=&quot;/absolute/private/path/ops-postgres&quot; go test -count=1 ./...
+OPS_GO_TEST_MYSQL=&quot;/absolute/private/path/mysql-test&quot; go test -count=1 ./...
+OPS_GO_TEST_MARIADB=&quot;/absolute/private/path/mariadb-test&quot; go test -count=1 ./...
+</code></pre>
+<p>The PostgreSQL test host uses the private demo socket directory on port 55433. For MySQL or MariaDB, create a private directory with mode 0700 containing the server's <code>mysql.sock</code>. Disable networking on the disposable server and provision the local <code>ops_test_runner</code> account with permission to create and rebuild <code>ops_go_package_test_*</code> databases. The test binary routes its own driver connections through that socket. Production code always uses Laravel's configured connection.</p>
+<p>Laravel's <code>RefreshDatabase</code> manages numbered copies and rolls back test data. Incomplete migrations and injected failures use private SQLite fixtures. On MySQL and MariaDB, tests that drop an index also use a private SQLite fixture to avoid implicitly committing changes to the shared test copy. Every server runs the package's complete schema checks through doctor. The repository CI workflow uses separate loopback services. The <code>ci</code> test selector is reserved for hosted runs.</p>
+<h2 id="local-upgrade-and-query-plan-evidence">Local upgrade and query-plan evidence</h2>
+<p>Two disposable consumers were built from the earlier Go package at migration 33 and from the updated package. The MySQL and MariaDB rehearsals started with Unicode-capable tables, a non-default period and active cleanup schedule, a rule, an alert and an incident with evidence. Doctor detected the pending upgrade. Migrations 34 through 36 preserved the schedule, revision, scan position, evidence, incident phase and prior email state. Existing records had no webhook approval or fabricated policy history. A second migration run had no pending work.</p>
+<ul>
+<li><strong>Policy history</strong> used <code>correlateops_policy_revision</code> and administrator primary keys with 20,000 changes across ten administrators. Both engines read 26 index entries on page one. At a cursor before revision 4,000, MySQL again read 26 entries. MariaDB read 16,026 while walking past newer revisions. It read only 26 before revision 1,000. The response is bounded to 25 changes with one lookahead. Scan cost can vary by data and query plan.</li>
+<li><strong>Webhook health</strong> used <code>correlateops_webhook_health</code> for pending, retry, future and stopped groups in a fixture with 20,000 alerts and 19,980 successful deliveries. Each group returned five rows. Both engines used indexed ranges without sorting those individual lookups.</li>
+</ul>
+<p>These are local results from synthetic data. Review plans and throughput on representative data before enabling a busy production workload.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go.html"><span>Previous</span>Quick start</a><a href="go-capture.html"><span>Next</span>Capture and investigation</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#driver-matrix">Driver matrix</a><a href="#installation-and-upgrades">Installation and upgrades</a><a href="#local-integration-checks">Local integration checks</a><a href="#local-upgrade-and-query-plan-evidence">Local upgrade and query-plan evidence</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

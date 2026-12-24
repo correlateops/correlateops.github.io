@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Scheduled detection for CorrelateOps on Laravel PHP v0.1.2. Guided installation includes these tables.">
+  <title>Scheduled detection · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-signals.html" aria-current="page">Laravel PHP</a><a href="go-rules.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html" aria-current="page">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Scheduled detection</h1>
+        <h2 id="detect-recurring-exceptions">Detect recurring exceptions</h2>
+<p>Guided installation includes these tables. For a manual installation, <a href="php-setup.html#store-events-locally">set up local storage</a> first, then publish and run the Signals and detection migrations. Include <a href="php-retention.html#catching-up-safely">retention progress</a> when pruning protected history. Use the same database as <code>correlateops_events</code>. For a separate database, <a href="php-setup.html#separate-monitoring-database">change both the connection and the migration path</a>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-signal-migrations
+php artisan migrate --path=database/migrations/2026_12_15_000002_create_correlateops_signals_tables.php
+php artisan vendor:publish --tag=correlateops-detection-migrations
+php artisan migrate --path=database/migrations/2026_12_17_000001_create_correlateops_detection_failures_table.php
+</code></pre>
+<h3 id="schedule-detection">Schedule detection</h3>
+<p>To schedule detection and delivery together, set this in the local application’s environment after migrating. <strong>If the setting is already enabled, the next scheduler run can send real notifications</strong>, including those for retained events. Review enabled rules and destinations first.</p>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_SCHEDULE_SIGNALS=true
+</code></pre>
+<p>Rebuild cached configuration with <code>php artisan config:cache</code> if used and restart long-lived processes. Run <code>php artisan schedule:list</code> to check registration. The package registers <code>correlateops:signals</code> followed by <code>correlateops:notify</code> every minute with separate five-minute overlap locks. A working Laravel cache is required for locks. Use one scheduler per deployment. Run <code>php artisan schedule:run</code> once a minute through the host's cron or use <code>php artisan schedule:work</code> during development. If the scheduler already runs, no additional cron entry is needed.</p>
+<p>Open <strong>Capture health → Package schedule</strong> to check each task. Only the package callbacks record completion. A manual command or a custom host schedule does not update this display. The scheduler and dashboard need to share a persistent Laravel cache. After three minutes without completion a run is overdue. After seven days, or after a cache clear, the previous result is unavailable. Use <code>php artisan correlateops:notify --status</code> for a read-only breakdown by channel.</p>
+<p>This option defaults to false and only applies to the local driver. Each run processes up to 100 unprocessed exceptions, oldest first, and evaluates enabled Alert Rules for new or changed Signals. A missed run leaves retained events for the next run. For manual exception catch-up, run <code>php artisan correlateops:signals</code> until it reports zero. The same schedule also runs <a href="php-rules.html#configure-monitor-rules">monitor rules</a> with separate batch limits. A zero exception count does not measure monitor backlog. If the host regularly captures more than 100 exceptions per minute, choose a faster host schedule.</p>
+<p>To manage the cadence yourself, leave the setting off and define your schedule in <code>routes/console.php</code>. For example, the following matches the package cadence.</p>
+<pre tabindex="0"><code class="language-php">use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('correlateops:signals')-&gt;everyMinute()-&gt;withoutOverlapping(5);
+Schedule::command('correlateops:notify')-&gt;everyMinute()-&gt;withoutOverlapping(5);
+</code></pre>
+<p>Use one method. If both are enabled, the package skips its run when the host registers the same Artisan command. Both commands can process stored data with capture turned off. For detection alone, schedule only <code>correlateops:signals</code> and leave the package schedule off. Only the sender contacts notification destinations. Neither command needs a queue worker. Detection never runs during capture or dashboard reads.</p>
+<h3 id="recover-from-partial-detection">Recover from partial detection</h3>
+<p>A partial run exits with status 1. The scheduler records a failed command. Healthy rules and accepted events can still make progress. Check <strong>Alert rules</strong> and <strong>Capture health → Signal detection</strong> before retrying.</p>
+<ul>
+<li><strong>Monitor settings unavailable</strong> means the installed code cannot evaluate that rule safely. Its progress stays in place. Other rules still run. Check the package version and <code>php artisan correlateops:install --plan</code>. Restore a compatible version or a verified backup of the affected definition and state. A rule created by newer code can require a newer package. The dashboard can still open its alert history or disable it. Disabling and then enabling starts a new evaluation period. To keep the current position, repair the active rule in place under maintenance with detection stopped.</li>
+<li><strong>Awaiting repair</strong> lists rejected exceptions separately from waiting work. The dashboard shows an example Event ID and the reason, such as a malformed fingerprint. The detector stores only the numeric event link, reason code and last attempt time. It never counts a rejected exception as evidence. Ordinary runs skip it. The failure marker expires with the event. Without the detection migration these markers are unavailable and the same records can return on every run.</li>
+<li><strong>Opening webhook failed</strong> means the detector saved the repeated exception Alert and its evidence. Check <strong>Capture health → Notifications</strong> and run <code>php artisan correlateops:notify --status</code>. <a href="php-notifications.html#repair-a-missed-webhook">Repair the webhook</a> for future openings. Repeating detection or retrying invalid events cannot send the missed message.</li>
+<li><strong>Detection failed</strong> can indicate a storage or migration problem. Verify <code>php artisan correlateops:doctor</code> and <code>php artisan correlateops:install --plan</code>. A missing notification outbox or failed write rolls back the affected batch. Repair storage and rerun detection. Detection does not contact recipients.</li>
+</ul>
+<p>To recover an exception, pause old detector processes, back up affected data and restore the correct event fields from a trusted source. Do not invent a fingerprint or timestamp. Run the following in the same service and environment.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:signals --retry-invalid
+</code></pre>
+<p>This checks up to 100 previously rejected candidates, least recently attempted first. The repair command leaves normal monitor evaluation and new exception intake to regular runs. Successful repairs can open or update alerts and queue notifications for the separate sender. Review delivery settings first. Repeating the command cannot count the same contribution twice. It leaves unrepaired records available for later attempts. Never schedule a loop that repeatedly retries unresolved errors.</p>
+<h3 id="how-a-signal-is-counted">How a Signal is counted</h3>
+<p>The first policy, <code>repeated-application-errors</code> version 1, groups stored schema 1 <code>application.error</code> exceptions by the configured service, application environment and existing <code>v1</code> fingerprint. Different releases can contribute to one group. Failed jobs, logs and other event kinds are excluded.</p>
+<ul>
+<li>UTC windows start at minutes 00, 15, 30 and 45. An occurrence at 12:15:00 belongs to the window starting at 12:15.</li>
+<li>Three distinct stored events create one <strong>Medium</strong> Signal. The tenth raises that Signal to <strong>High</strong>. For example, three checkout failures at 12:01, 12:04 and 12:08 with the same fingerprint count together.</li>
+<li>Stored occurrence time determines the window. Later processing can add evidence to an earlier retained window. Counts reflect captured events and can be reduced by sampling or dropped writes.</li>
+<li>The detector records each event once per policy version in <code>correlateops_signal_evidence</code>, including contributions below the threshold. Only qualifying groups appear in <code>correlateops_signals</code>. The two writes commit together. Rerunning after a failure or an overlapping run does not double-count events.</li>
+</ul>
+<p>Open <strong>Signals</strong> at <code>/correlateops/signals</code> under the configured dashboard path. On upgrade, refresh cached routes with <code>php artisan route:cache</code> and restart long-lived processes. The list filters by last occurrence. Select an exception to see the window, severity, first and last occurrence and each linked event. The separate exception history link includes other windows. Signals are read-only. You can optionally <a href="php-rules.html#manage-local-alerts">manage local Alerts</a> for new and updated Signals.</p>
+<h3 id="retention-and-rollback">Retention and rollback</h3>
+<p>With this migration installed, <code>correlateops:prune</code> keeps exception events until their entire 15-minute window passes the retention cutoff. This can add up to 15 minutes to the configured retention period. Pruning expired evidence removes its Signal and associated event links. The original event payload stays in the events table until pruning. To remove detection, turn off its schedule and refresh cached configuration. Roll back dependent features and the detection migration before rolling back Signals. Removing detection metadata clears failure markers and scope locks. Previously skipped exceptions can be selected again. Removing Signals drops its tables and links and leaves the original Events intact. Roll back local storage last if you also want to remove Events.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-collectors.html"><span>Previous</span>Collectors</a><a href="php-rules.html"><span>Next</span>Alerts and rules</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#detect-recurring-exceptions">Detect recurring exceptions</a><a href="#schedule-detection">Schedule detection</a><a href="#recover-from-partial-detection">Recover from partial detection</a><a href="#how-a-signal-is-counted">How a Signal is counted</a><a href="#retention-and-rollback">Retention and rollback</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

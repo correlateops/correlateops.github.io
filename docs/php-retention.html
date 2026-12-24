@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Retention for CorrelateOps on Laravel PHP v0.1.2. To check a proposed retention period, type the number of days in Settings and select Preview pruning.">
+  <title>Retention · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-retention.html" aria-current="page">Laravel PHP</a><a href="go-capture.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html" aria-current="page">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Retention</h1>
+        <h2 id="retention-and-failure-behavior">Retention and failure behavior</h2>
+<p>To check a proposed retention period, type the number of days in <strong>Settings</strong> and select <strong>Preview pruning</strong>. The read-only estimate uses the same evidence protections and 5,000-event removal limit as the next run. <a href="php-retention.html#catching-up-safely">Incomplete scans</a> give a lower bound. Previewing never advances the scan. Changes to live data can affect the final count. Select <strong>Save changes</strong> separately. From Artisan, <code>php artisan correlateops:prune --dry-run</code> checks the saved period. Include <code>--all-scopes</code> only to preview connection-wide expiration.</p>
+<p>To enforce retention, enable <strong>Prune expired events hourly</strong> under <strong>Settings</strong> and confirm the warning. This is off by default. It requires a running <a href="php-signals.html#schedule-detection">Laravel scheduler</a> and works independently of alert delivery. The command checks the saved policy again before pruning. Turning it off prevents future package runs. Check <strong>Capture health</strong> for the last scheduled result. After 65 minutes without another result, the package marks it overdue. The status uses Laravel's cache.</p>
+<p>For a custom cadence, schedule pruning in the host, for example in <code>routes/console.php</code>. The package skips its own run when the host already schedules the prune command. The switch does not disable custom schedules. Use one scheduler instance or shared cache locks to prevent concurrent runs.</p>
+<pre tabindex="0"><code class="language-php">use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('correlateops:prune')-&gt;hourly();
+</code></pre>
+<p>Pruning uses the retention saved under <strong>Settings</strong> for the current service, environment and connection. Schedule it separately for each scope. Saving changes never deletes data. If a saved database record is unreadable or damaged, pruning stops. A new scope uses seven days unless the host sets <code>retention_days</code> in PHP or <a href="php-settings.html#keep-settings-across-releases">requires saved settings</a>.</p>
+<p><strong>Shared databases</strong> — Earlier releases pruned every service on the connection. For that behavior, explicitly run <code>php artisan correlateops:prune --all-scopes</code>. It first requires a readable current policy, then applies the Laravel default everywhere, ignoring individual dashboard periods. Only use this option when all scopes should expire together.</p>
+<p>Pruning permanently deletes up to 5,000 eligible events in transactions of at most 500 events. Choose 1 to 3,650 days in <strong>Settings</strong>. The cutoff uses the UTC occurrence time. Without a scheduled or manual run, data remains indefinitely. Disabling capture leaves stored data and scheduled pruning in place. Remove the schedule before switching away from local storage.</p>
+<p><strong>Why older events remain</strong></p>
+<ul>
+<li>Exception groups keep their full 15-minute window. A monitor records its original fixed UTC window when matching events, even before the threshold is met. An alert containing queries at 10:05 and 10:55 in a 60-minute window keeps both through a 10:30 cutoff. Once the cutoff reaches 11:00, both can expire if the alert is resolved and no other hold applies. Editing or deleting the rule leaves this window unchanged.</li>
+<li>Active alerts, <a href="php-incidents.html#incident-retention-and-rollback">incidents and recovery evidence</a> can hold a group longer. A shared event can also keep other events in a related group. A run can remove expired members of a large group over several transactions. It keeps the sample and linked history until the remaining evidence can be released. If an old sample has no matching evidence link, inspect its references before attempting repair.</li>
+<li>A delayed batch can arrive after part of a group has expired. If the Signal still exists, its cumulative count and time range include the earlier events. Previously recorded alerts and incidents keep their original evidence cutoff. The dashboard shows how many events are still available and paginates those rows.</li>
+<li>Older groups without a recorded window end keep their links while any member is within retention. Their original end cannot always be reconstructed. Before resuming scheduled pruning, stop older processes, <a href="php-storage.html#upgrade-local-storage">upgrade local storage</a> and restart all schedulers and workers with the new package.</li>
+</ul>
+<h2 id="catching-up-safely">Catching up safely</h2>
+<p><strong>Capture health</strong> separates eligible events from protected evidence. A scan checks up to 6,000 expired candidates in pages of 500. It stops early at the 5,000-removal limit or after two consecutive pages blocked by direct or shared holds. If a late event changes a Signal’s sample while an older alert still references the previous sample, a scan can check up to 500 related sample IDs together. This additional check also applies to storage rules. The database can read additional rows to find candidates and check their groups. Every removal still counts toward the 5,000-event limit.</p>
+<p><strong>Scan incomplete</strong> means there could be eligible events elsewhere. <strong>At least</strong> marks a lower bound. Settings, Capture health and <code>--dry-run</code> read the next position without changing it. Run a real prune to advance through protected history, even if the previous run removed nothing. Each sweep has a fixed upper ID so new arrivals cannot keep extending it. The next sweep revisits earlier holds. If a batch fills before deferred samples can be checked, the next run keeps the same upper ID so new traffic cannot displace them. Changing the retention period starts a new search. The <code>--all-scopes</code> position is independent.</p>
+<p>A storage rule checks up to 500 expired events per evaluation, excluding health events. It remembers its own position. Finding one eligible event proves a backlog. A partial check, including the last part of a resumed search, cannot prove recovery. An open alert can remain open while more than 500 events are protected. A complete check with no eligible events permits automatic recovery if enabled. Two consecutive hourly prunes at the removal limit trigger a separate warning while eligible work remains. This indicator uses the shared cache and expires after 65 minutes without another result.</p>
+<p>New full installations include scan storage. For an existing installation, <a href="php-storage.html#upgrade-local-storage">upgrade local storage</a> before relying on pruning to get past large protected groups. Without the new table a run can recheck the same held prefix. A <a href="php-storage.html#install-capture-only">capture-only installation</a> needs no scan table for pruning.</p>
+<p>For a <strong>partial installation</strong> that includes Signals, apply this addition to the monitoring database. On a <a href="php-setup.html#separate-monitoring-database">separate connection</a>, use its migration path and database flag.</p>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-retention-migrations
+php artisan migrate --path=database/migrations/2026_12_18_000000_create_correlateops_retention_scans_table.php
+</code></pre>
+<p>Hourly runs can remove at most 120,000 events per day. Storing two events per second adds 172,800 per day. Preview with <code>php artisan correlateops:prune --dry-run</code>, run <code>php artisan correlateops:prune</code> once and preview again. Repeat in separate runs while monitoring database load. For sustained higher volume, increase the frequency of one host schedule or reduce capture with <a href="php-capture.html#sampling-and-per-minute-limits">sampling and limits</a>. Avoid overlapping runs.</p>
+<p>Local collectors read the scoped settings once at boot from the database writer. Synchronous local capture performs one insert per event or batch. Slow query capture on MySQL, MariaDB and SQL Server uses a separate writer so the monitoring insert preserves the application’s last insert ID. A busy host transaction, missing table or storage failure can drop the report. It never falls back to HTTP. File-backed SQLite uses a separate handle with a 50 ms busy timeout. This limits lock waiting, not total I/O latency. Synchronous capture has no automatic retries. Replaying a prepared occurrence keeps its ID, while calling the reporting API again creates a new occurrence. Use <a href="php-capture.html#sampling-and-per-minute-limits">sampling and limits</a> to control high volume.</p>
+<h2 id="switching-from-remote-reporting">Switching from remote reporting</h2>
+<p>Remote reporting requires <code>CORRELATEOPS_DRIVER=remote</code>, even when credentials are present. Drain pending remote deliveries before switching if they should be sent. Jobs processed after switching to local mode exit without sending or importing their contents. Remove obsolete endpoint and token settings, select <code>sync</code>, refresh configuration and restart all workers. The existing remote event format and grouping rules remain unchanged.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-incidents.html"><span>Previous</span>Incident management</a><a href="php-privacy.html"><span>Next</span>Data inventory</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#retention-and-failure-behavior">Retention and failure behavior</a><a href="#catching-up-safely">Catching up safely</a><a href="#switching-from-remote-reporting">Switching from remote reporting</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

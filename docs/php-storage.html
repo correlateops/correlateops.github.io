@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Database and schema for CorrelateOps on Laravel PHP v0.1.2. For manual installation on the default database, install the tables before starting workers or serving requests.">
+  <title>Database and schema · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-storage.html" aria-current="page">Laravel PHP</a><a href="go-storage.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html" aria-current="page">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Database and schema</h1>
+        <h2 id="install-all-local-features-on-a-new-host">Install all local features on a new host</h2>
+<p>For manual installation on the <strong>default database</strong>, install the tables before starting workers or serving requests. Skip this section if you ran the guided installer. Use the <a href="php-setup.html#separate-monitoring-database">separate database instructions</a> for another connection. The following migration command also runs pending host migrations. Review them first.</p>
+<pre tabindex="0"><code class="language-sh">php artisan config:clear
+php artisan vendor:publish --provider='CorrelateOps\LaravelPhp\CorrelateOpsServiceProvider'
+php artisan migrate
+php artisan correlateops:admin
+</code></pre>
+<p>Optionally set <code>CORRELATEOPS_SCHEDULE_SIGNALS=true</code> to schedule detection and notification delivery together. Rebuild cached configuration and routes, then run <code>php artisan correlateops:test</code>. Sign in at <code>/correlateops</code> with the separate dashboard admin. <a href="php-signals.html#schedule-detection">Configure the scheduler</a> for both tasks and <a href="php-retention.html#retention-and-failure-behavior">schedule pruning</a>. Alert rules start disabled. <a href="php-notifications.html#send-alert-notifications">Webhook delivery</a> requires separate configuration.</p>
+<p>For a partial installation, follow the feature-specific steps below. The package does not register migrations for automatic execution.</p>
+<h2 id="upgrade-local-storage">Upgrade local storage</h2>
+<p>Read the <a href="php-releases.html">release notes</a> and <a href="php-upgrade.html">deployment and rollback guide</a> first. The <a href="php-removal.html">removal guide</a> covers pausing collection, draining jobs, closing dashboard access and retiring stored data.
+Run the preview from the Laravel application using the package version you intend to deploy. Check the connection name, database and table prefix in the host configuration first. Review <a href="php-setup.html#earlier-published-copies">earlier published copies</a> before running ordinary Laravel migrations. Compare the preview’s service, environment and connection alias with the last deployment, especially if you changed <code>APP_NAME</code>. See <a href="php-settings.html#keep-settings-across-releases">keeping settings across releases</a>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:install --plan
+</code></pre>
+<p>The preview checks the current configuration, published files, migration records and installed tables. It lists missing files and pending migrations separately. It reads cached configuration if present. It never prompts, takes an installer lock, publishes files, creates a migration repository, writes events or configures notifications. <code>--plan</code> takes precedence over <code>--force</code> and <code>--upgrade</code>. A successful preview does not test write permissions or reserve the database.</p>
+<ul>
+<li><strong>Ready</strong> means installed features meet the <a href="php-storage.html#local-database-schema">integer-key baseline</a>. Zero pending migrations can still mean there are missing copies to publish.</li>
+<li><strong>Missing performance index</strong> is a warning. Review <a href="php-storage.html#index-maintenance">index maintenance</a> separately. Applying migrations leaves existing indexes alone.</li>
+<li><strong>Incompatible or unknown</strong> returns a failure. Check metadata visibility for tables, views, columns, indexes and constraints using the same account and schema as the deployment. Compare the named file, table or constraint with the installed version. Keep any earlier published version and its edits backed up outside migration discovery directories. Reconcile differences explicitly. An interrupted migration can leave tables without a history record. Do not mark the migration as run to bypass the check.</li>
+<li><strong>Foreign key enforcement disabled</strong> blocks installation and upgrade because deletion and retention depend on these constraints. Check the monitoring connection settings, including <code>DB_FOREIGN_KEYS</code> for Laravel’s default SQLite configuration, and verify any existing relationships before enabling enforcement. The installer leaves connection settings unchanged.</li>
+<li><strong>Capture only</strong> requires Events and Settings. A normal installation or upgrade completes all features, including <a href="php-investigation.html#request-and-job-correlation">execution links</a>. To keep a partial installation, <a href="php-storage.html#install-capture-only">install just the capture tables</a> and apply other feature migrations individually.</li>
+</ul>
+<p><strong>Before applying changes</strong></p>
+<ol>
+<li>Keep the previous application build, Composer lockfile, published migrations, configuration and any previous private settings directory (<code>storage/app/private/correlateops</code>). Keep that directory accessible to the installer for the <a href="php-settings.html#keep-settings-across-releases">one-time import</a>. Preserve the Laravel encryption key securely. Record the service, environment, database alias and prefix. Quiesce writes, workers and scheduled detection, pruning and delivery. Account for queued events and pending notifications.</li>
+<li>Take a consistent backup of the selected database, including its migration history. Use the database engine's backup tool or SQLite's online backup facility. Include the host database when shared tables or related state could change. Restore to an isolated database, disable outbound delivery and verify sample event and incident links, row counts, disabled rules and pending work before proceeding.</li>
+<li>Clear stale configuration if needed. Run the preview again against the intended database. Apply from a single deployment process.</li>
+</ol>
+<pre tabindex="0"><code class="language-sh">php artisan config:clear
+php artisan correlateops:install --plan
+php artisan correlateops:install --upgrade
+php artisan correlateops:install --plan
+php artisan correlateops:test
+</code></pre>
+<p>The upgrade asks for confirmation, repeats the checks under the installer lock and runs only pending package migrations. It imports <a href="php-settings.html#keep-settings-across-releases">earlier dashboard preferences</a> for this scope, skips administrator and scheduling setup and leaves the environment file unchanged. Use <code>--upgrade --force --no-interaction</code> for an approved unattended deployment. An empty database receives the full schema. Use the normal guided setup for first-time onboarding.</p>
+<p>Confirm zero pending migrations, compare the recorded counts and public links, rebuild any configuration and route caches and restart long-lived processes. Reconcile pending work before re-enabling delivery.</p>
+<p><strong>Recovery</strong> — If a check fails before application, resolve its cause and preview again. DDL can commit before a later step fails. After a partial change, keep writers stopped and inspect the actual tables and migration history. Restore the verified backup to a separate database, restore the matching application build and settings, then validate the same links and pending work before switching back. Coordinate any shared host changes and replay only reconciled work to avoid losing newer data or resending notifications. A creation migration rollback drops retained history.</p>
+<h2 id="local-database-schema">Local database schema</h2>
+<p>The current development baseline uses auto-incrementing 64-bit primary keys on all 18 tables. SQLite uses <code>INTEGER PRIMARY KEY</code>. Checks cover numeric relationships, required columns and nullability, rule and notification defaults, public link types, uniqueness, foreign key targets and delete actions. The installer uses the configured table prefix. These checks run during setup and preview. They do not scan stored records or validate arbitrary host customizations.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Installed feature</th>
+<th>Required behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Events and dashboard access</td>
+<td>Unique 32-character Event IDs for retries and links, unique dashboard administrator email</td>
+</tr>
+<tr>
+<td>Monitoring settings</td>
+<td>One row per scope, a unique 64-character scope key, a 32-character revision and a validated document of up to 4,096 bytes</td>
+</tr>
+<tr>
+<td>Execution links</td>
+<td>Nullable 34-character <code>correlateops_events.execution_id</code> and an index on execution ID, occurrence time and internal ID</td>
+</tr>
+<tr>
+<td>Retention progress</td>
+<td>One saved position per scope. The next run rechecks every hold before removal</td>
+</tr>
+<tr>
+<td>Signals and evidence</td>
+<td>Unique group keys, one evidence record per event, type and policy version, one original expiry per recorded monitor group, one detection lock per scope and at most one failure marker per event</td>
+</tr>
+<tr>
+<td>Rules and alerts</td>
+<td>Public UUIDs, distinct rule names within a scope, one active alert per rule and signal, repeatable resolution, unique occurrence counts</td>
+</tr>
+<tr>
+<td>Notifications and monitors</td>
+<td>One delivery per alert or alert and channel, zero initial attempts, one monitor per rule, numeric cursors</td>
+</tr>
+<tr>
+<td>Incidents and reviews</td>
+<td>Public UUIDs, one incident per alert, unique timeline versions, retained recovery Event IDs and one review per incident</td>
+</tr>
+</tbody>
+</table></div>
+<p>Service and environment are case-sensitive. <code>Shop</code> and <code>shop</code> identify different scopes. Fresh MySQL, MariaDB and SQL Server tables set these collations explicitly. SQL Server uses a filtered unique index on <code>(signal_id, rule_id) WHERE active IS NOT NULL</code>. Other engines use a unique index on <code>(signal_id, active, rule_id)</code> that allows multiple NULLs for resolved alerts.</p>
+<p><strong>Legacy character keys</strong> require a separate conversion. The installer cannot convert these databases. Keep the existing database with its previous application build while planning a tested data migration. For a new development installation, select an empty database and retain the original one for recovery. Republishing creation files does not convert an existing database.</p>
+<h2 id="index-maintenance">Index maintenance</h2>
+<p>Earlier integer-key installations may lack the following lookup indexes. The preview compares ordered leading columns and accepts equivalent full indexes under other names. Verify each warning against the engine's index definitions. A conflicting name with different columns requires a separate review. Schedule large builds for a maintenance window.</p>
+<p>For a missing <code>correlateops_events_execution</code> index on a migrated table, use the index definition from the <a href="https://github.com/correlateops/laravel-php/blob/v0.1.2/database/migrations/2026_12_17_000002_add_execution_id_to_correlateops_events_table.php">execution migration</a> in a separate repair migration. Keep the existing column and its data. SQLite indexes only linked events.</p>
+<p>For each missing index below, keep only the corresponding line in both the forward and reverse steps below. Put them in a dedicated migration on the monitoring connection. Import <code>Illuminate\Database\Schema\Blueprint</code> and <code>Illuminate\Support\Facades\Schema</code>. Use the <a href="php-setup.html#separate-monitoring-database">separate path and database</a> when applicable.</p>
+<pre tabindex="0"><code class="language-php">public function up(): void
+{
+    Schema::table('correlateops_events', static function (Blueprint $table): void {
+        $table-&gt;index(['service', 'environment', 'occurred_at'], 'correlateops_events_scope_time');
+        $table-&gt;index(['service', 'environment', 'kind', 'schema_version', 'id'], 'correlateops_events_monitor_cursor');
+    });
+    Schema::table('correlateops_alerts', static function (Blueprint $table): void {
+        $table-&gt;index(['rule_id', 'active'], 'correlateops_alerts_rule');
+    });
+}
+
+public function down(): void
+{
+    Schema::table('correlateops_alerts', static function (Blueprint $table): void {
+        $table-&gt;dropIndex('correlateops_alerts_rule');
+    });
+    Schema::table('correlateops_events', static function (Blueprint $table): void {
+        $table-&gt;dropIndex('correlateops_events_monitor_cursor');
+        $table-&gt;dropIndex('correlateops_events_scope_time');
+    });
+}
+</code></pre>
+<p>Omit unused table blocks, especially on partial installations. Roll back only indexes created by your migration. Run <code>php artisan correlateops:install --plan</code> again to verify coverage.</p>
+<h2 id="install-capture-only">Install capture only</h2>
+<p>For a minimal local installation set <code>CORRELATEOPS_DASHBOARD_ENABLED=false</code>, refresh any cached configuration and routes, and use the following commands. The installer selects Laravel’s default connection unless you chose a <a href="php-setup.html#separate-monitoring-database">separate monitoring connection</a>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:install --capture-only --plan
+php artisan correlateops:install --capture-only
+</code></pre>
+<p>This installs only Events and Settings and <a href="php-settings.html#keep-settings-across-releases">imports earlier preferences</a>. It leaves any other installed features intact. An existing Events-only host needs the Settings table before resuming capture. For manual publishing the tags are <code>correlateops-migrations</code> and <code>correlateops-settings-migrations</code>. Run the installer above after manual migration if you have previous settings to import. Rolling back either table deletes its contents.</p>
+<p>Refresh configuration and restart long-lived workers. If your application uses cached configuration, run <code>php artisan config:cache</code>. Verify storage with <code>php artisan correlateops:test</code>. In local mode this checks readability without sending or storing a test event.</p>
+<p>In a disposable development host, run the following in Tinker to verify a real write on the default connection. Use <code>DB::connection('monitor')-&gt;table(...)</code> if using a separate connection.</p>
+<pre tabindex="0"><code class="language-php">report(new RuntimeException('Synthetic local check'));
+DB::table('correlateops_events')-&gt;latest('occurred_at')-&gt;first(['kind', 'fingerprint', 'release']);
+</code></pre>
+<p>Expect an exception row with a <code>v1:</code> fingerprint. Laravel's own logs may contain the message. CorrelateOps omits it from the stored event.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-setup.html"><span>Previous</span>Installation options</a><a href="php-settings.html"><span>Next</span>Settings and workers</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#install-all-local-features-on-a-new-host">Install all local features on a new host</a><a href="#upgrade-local-storage">Upgrade local storage</a><a href="#local-database-schema">Local database schema</a><a href="#index-maintenance">Index maintenance</a><a href="#install-capture-only">Install capture only</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

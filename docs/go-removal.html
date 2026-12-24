@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Removal for CorrelateOps on Laravel Go v0.1.1. For a reversible change, retain a matching backup and follow the rollback guide.">
+  <title>Removal · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-removal.html">Laravel PHP</a><a href="go-removal.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html" aria-current="page">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Removal</h1>
+        <ol>
+<li>Pause scheduled cleanup and turn off new intake. Stop scheduling and let existing storage or delivery jobs complete under the installed version. Review ambiguous delivery outcomes before retrying. Preserve evidence and policy history required by your organization.</li>
+<li>Revoke dashboard administrators and confirm sessions no longer grant access. Export or back up monitoring data into restricted storage. Rotate or retire dedicated delivery credentials through their owning services.</li>
+<li>Remove package registration, query or logging integrations, custom event calls and dedicated worker configuration. Remove the dependency from the host module, run <code>go mod tidy</code>, rebuild and restart every host process. Check host routes, scheduler entries and worker queues.</li>
+<li>Keep stored history until the owner approves disposal. Package removal leaves data in place. If disposal is authorized, review exact table ownership, foreign keys, backups and the migration ledger with the database owner. The host can share these tables across application scopes. Avoid wildcard deletion and preserve unrelated tables and migration records.</li>
+</ol>
+<p>For a reversible change, retain a matching backup and follow the <a href="go-upgrade.html">rollback guide</a>. Reinstallation requires a consistent schema and migration ledger.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-upgrade.html"><span>Previous</span>Upgrades</a><a href="go-faq.html"><span>Next</span>Common questions</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

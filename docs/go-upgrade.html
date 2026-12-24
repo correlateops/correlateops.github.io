@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Upgrades for CorrelateOps on Laravel Go v0.1.1. The recovery update adds migration 47 with two recovery cursors, a link to the alert responsible for cooldown and three indexes on signals.">
+  <title>Upgrades · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-upgrade.html">Laravel PHP</a><a href="go-upgrade.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html" aria-current="page">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Upgrades</h1>
+        <p>The recovery update adds migration 47 with two recovery cursors, a link to the alert responsible for cooldown and three indexes on signals. Allow time for index creation. Drain the encrypted capture queue before deploying the replay guard. The worker now ignores observations beyond <a href="go-capture.html#optional-encrypted-event-storage">the retry window</a>, including delayed first deliveries.</p>
+<p>Migration 48 adds a scoped table for administrator notification tests. Migration 49 adds a timestamp to the detection row for each scope. Cleanup advances it in the transaction that removes evidence. A later policy change or slower worker clock cannot lower it.</p>
+<p>Migration 50 adds an index on event scope, evaluation status, kind and occurrence time. This keeps retention checks for a signal from scanning a backlog of unrelated event types. Allow for the index build and possible write locks on large event tables. Apply all pending migrations before restarting workers. Existing alerts, approvals and administrator credentials remain in place. The update sends no notification during installation.</p>
+<p>If you parse doctor JSON, check <code>oldest_eligible_complete</code> before using <code>oldest_eligible_at_ms</code>. A value of <code>false</code> means the first 500 expired, evaluated candidates are protected and more remain. In that case the timestamp is <code>null</code>. A complete check still returns a timestamp or zero. The cleanup command scans independently.</p>
+<ol>
+<li>Record the current host binary or revision, dependency versions, database driver, application name, environment and worker configuration. Back up the entire database and verify restoration in isolation. Record any active cleanup and notification policies.</li>
+<li>Pause scheduled cleanup in <strong>Storage</strong>. Stop capture, scheduler, delivery and queue workers, and drain pending work using the current version. Account for unconfirmed deliveries before any replay. Use a maintenance window when host writes share the same database.</li>
+<li>Rehearse on a copy of the populated database. Select the reviewed module version, review <code>laravel migrate:status</code> for all host and package migrations, and run <code>laravel migrate</code> only after reviewing every pending change. The guided installer handles fresh installs. It stops on a partial or older installation.</li>
+<li>Run <code>laravel correlateops:doctor --json</code> on the writer and check the exit code and readiness. Verify administrator access, a known incident and its matches, a pending event, settings, and delivery state. Compare a read-only <code>laravel correlateops:prune</code> preview with the retained evidence. Verify foreign key enforcement on every connection. A legacy retention cursor acquires its upper boundary on the next applied pass.</li>
+<li>Update all web and worker processes together. Verify queue names and destination consent, run a synthetic check, and confirm the scheduler heartbeat. Restore scheduled cleanup only after confirming the retention policy. Monitor capture loss and the oldest pending and eligible events.</li>
+</ol>
+<h2 id="recover-from-failure">Recover from failure</h2>
+<p>Laravel Go migrations are forward-only. MySQL and MariaDB can commit part of a migration. Keep writers stopped and inspect the migration ledger and schema before retrying. Never rebuild a populated database with <code>migrate:fresh</code> or manually mark a failed migration complete.</p>
+<p>If restoring, preserve the failed state separately, reconcile any host writes and delivery attempts since the backup, then restore the verified backup and matching application, secrets, queue and worker versions together. A database restore can discard later host transactions. Check for already delivered notifications before releasing queued work. Verify the restored version on a copy and run its doctor before returning traffic. A forward repair is preferable when restoring would lose unrelated host writes.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-webhooks.html"><span>Previous</span>Webhooks</a><a href="go-removal.html"><span>Next</span>Removal</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#recover-from-failure">Recover from failure</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

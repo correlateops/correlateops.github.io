@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Data inventory for CorrelateOps on Laravel PHP v0.1.2. Review this list before enabling collectors or sharing access.">
+  <title>Data inventory · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-privacy.html" aria-current="page">Laravel PHP</a><a href="go-capture.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html" aria-current="page">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Data inventory</h1>
+        <p>Review this list before enabling collectors or sharing access. The <a href="php-setup.html">installation guide</a> explains the local defaults. <a href="php-capture.html">Remote delivery</a> is optional. Application identifiers, class names, file names, route definitions and custom values can reveal internal information. Choose stable, non-personal labels.</p>
+<h2 id="captured-events">Captured events</h2>
+<p>The package assigns a random 32-character hexadecimal <code>external_event_id</code> (local <code>event_id</code>), schema version <code>1</code>, UTC <code>occurred_at</code>, event type, service and optional release. Attributes and payload together are limited to 64 KiB of encoded JSON. Local storage adds an internal integer key, environment and kind, and indexes or projects selected attributes such as fingerprint. Severity is present only where supplied. Local delivery retains the same event ID on retries.</p>
+<p><strong>Local execution metadata</strong> — A nullable <code>execution_id</code> joins captured observations within one HTTP request (<code>r_</code>) or Laravel job attempt (<code>j_</code>). Each suffix is 128 random bits encoded as 32 lowercase hexadecimal characters. These links can reveal which operations happened together. They use no request or session identifiers, incoming headers or job contents. They appear in the encrypted local storage command and the Events table only. The dashboard resolves the timeline by public Event ID and checks the service and environment. Remote events, notification bodies and host application jobs receive no execution ID. Each event expires under its own retention rules.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Payload fields</th>
+<th>Additional attributes and grouping</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exception</td>
+<td><code>exception_class</code>, optional application-relative <code>origin</code> and up to ten safe <code>Class::method</code> entries in <code>frames</code> from the first 40 frames</td>
+<td>Optional route template and <code>error_fingerprint</code> with prefix <code>v1</code>. The digest uses the class, origin, first eligible frame and template.</td>
+</tr>
+<tr>
+<td>Failed job</td>
+<td>Same exception fields</td>
+<td><code>job_class</code> replaces the route. Fingerprint prefix <code>job-v1</code>.</td>
+</tr>
+<tr>
+<td>Slow query</td>
+<td><code>duration_ms</code>, <code>driver</code> from mysql, mariadb, pgsql, sqlite, sqlsrv or other. Optional local <code>source</code> and <code>source_id</code></td>
+<td><code>sdk_kind=slow_query</code>. Source groups identify application locations. No grouping by SQL text.</td>
+</tr>
+<tr>
+<td>Slow request</td>
+<td><code>duration_ms</code>, actual HTTP <code>method</code>, <code>status_code</code></td>
+<td><code>sdk_kind=slow_request</code> and optional route template.</td>
+</tr>
+<tr>
+<td>Outgoing failure</td>
+<td><code>method</code> and either <code>failure=connection</code> or a 4xx or 5xx <code>status_code</code></td>
+<td><code>sdk_kind=http_failure</code>.</td>
+</tr>
+<tr>
+<td>Slow outgoing response</td>
+<td><code>method</code>, <code>status_code</code>, <code>duration_ms</code></td>
+<td><code>sdk_kind=slow_http</code>. A slow error response can generate both events.</td>
+</tr>
+<tr>
+<td>Slow job</td>
+<td><code>duration_ms</code>, <code>outcome</code> of succeeded, failed or released</td>
+<td><code>sdk_kind=slow_job</code>, <code>job_class</code>. Duration excludes queue wait.</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>level</code> and optional application-relative <code>origin</code> and <code>line</code></td>
+<td><code>sdk_kind=log</code>, severity and a <code>log-v1</code> fingerprint of the payload at error level or higher.</td>
+</tr>
+<tr>
+<td>Custom event</td>
+<td><code>name</code> and up to 16 explicitly allowed scalar fields</td>
+<td><code>sdk_kind=custom</code> and severity. No extra fields allowed by default.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exceptions, failed jobs and error-level or higher logs use <code>application.error</code>. Other rows use <code>custom.operational_event</code>. HTTP methods include <code>QUERY</code>. Unknown methods become <code>OTHER</code>. Detector-generated local <code>monitor_health</code> evidence stores an issue code with scope, time, severity, type, version and ID.</p>
+<p><strong>Failure details</strong> are off by default. <a href="php-investigation.html#investigate-a-failure">Enabling them locally</a> adds optional fields to newly captured occurrences. File and command names may disclose internal structure. These fields follow the event through local queue storage and retention. They do not affect fingerprints or remote payloads.</p>
+<ul>
+<li>Exceptions and failed jobs can include <code>line</code> for the application origin, <code>application_call</code> for the first eligible application location when the origin is unavailable and <code>frame_sources</code> keyed by the saved frame index. Locations use application-relative <code>app/…php:line</code> paths. The collector examines up to 40 frames and stops after ten saved calls.</li>
+<li>Console exceptions can include <code>artisan_command</code> of up to 100 ASCII characters. A name starts with a letter and can include digits, underscores, hyphens and colon-separated segments. <code>scheduled=true</code> marks a recognized Artisan task from a scheduler failure. The collector omits arguments, options, task descriptions and output.</li>
+</ul>
+<p><strong>Query sources</strong> are off by default. When enabled in the local dashboard, a query can include a PHP basename and positive line number up to 2,147,483,647. Eligible files have a path under <code>app/</code> with up to 200 ASCII letters, digits, underscores or directory separators before <code>.php</code>. The collector strips directories from the label. The grouping key is a SHA-256 digest of the normalized application-relative filename and line. It appears in filter URLs and can be guessed from known code. Treat filenames and grouping keys as internal information. Both follow normal event storage, queue and retention policies. Disabling capture leaves previously stored data in place.</p>
+<p>Built-in collectors omit exception messages and arguments, absolute paths, job payloads, SQL and bindings, log messages and context, headers, cookies, request and response bodies, actual route parameters, query strings and outgoing addresses. Review hard-coded route segments and source names. A template with a literal identifier still exposes that identifier.</p>
+<p>Custom event names use at most 80 lowercase ASCII letters, digits and separators. The host can allow up to 64 keys, each at most 48 characters. Values must be booleans, integers, finite floats or strings of up to 256 bytes. Nested values, nulls, control characters and recognizable credentials are rejected. An allowed key does not make its value safe. Never pass arbitrary application input to this API.</p>
+<h2 id="other-storage-and-delivery">Other storage and delivery</h2>
+<ul>
+<li><code>correlateops_settings</code> stores a scope hash, revision, update time and local capture, queue and retention preferences. Credentials, keys and delivery destinations stay in host configuration. A previous private settings file is left intact on import. Protect any copies with the backups. Laravel stores admin email addresses and password hashes in the package admin table. A dashboard session identifies the account and includes a keyed check for password changes. Secure the application key, cache and session store.</li>
+<li>Rules contain names, descriptions, conditions, timing and selected channel names. Signal, alert and incident history includes references, snapshots, decisions, ownership, review fields and operator text. Admins can read one another’s work. <a href="php-incidents.html#find-incident-follow-ups">Incident follow-ups</a> shows the recorded summary, recipient, reference and closure time within the same scope. The reference stays plain text. The list adds no separate record or external delivery. <a href="php-dashboard.html#enable-the-dashboard">Recent changes</a> is a short cache of actions, UTC times, actor IDs or CLI, outcomes and references. Validation errors and previews are excluded. Entries expire from view after seven days and are filtered again on the next write. Physical deletion of expired keys depends on the cache.</li>
+<li>Queue jobs carry prepared event data in encrypted commands. Laravel can retain job metadata, failed payloads and exception traces separately. Package jobs clear Laravel log context during dispatch. Review custom job hooks, failed job retention, backups and access to encryption keys. Host logs and traces follow host policies.</li>
+<li>The notification outbox records the Alert reference, opening severity and count, delivery state, attempts, timing and outcome. A verified destination is stored as a fingerprint. When <a href="php-notifications.html#repair-a-missed-webhook">settings are invalid at opening</a>, the failed row has an empty destination and zero attempts.</li>
+<li>Remote reporting transmits the prepared event to the configured endpoint. A signed alert webhook carries the opening type, alert UUID, service, environment, severity, occurrence count and UTC opening time. Chat includes the category, scope, severity, count and alert UUID. Email adds a host-local opening time and an optional dashboard link anchored to the configured application URL. Neither email body includes raw evidence, rule descriptions or incident narratives. Providers handle addressing and may retain messages.</li>
+<li><a href="php-retention.html#catching-up-safely">Retention progress</a> stores a hash of the scope, the period in days and two internal event ID bounds. The row can persist until that scope finishes its sweep. A storage rule records its own bounds and period in the monitor evaluation. Neither record includes event bodies or notification destinations.</li>
+<li>Pruning events leaves protected evidence and response history. Review access and retention separately for the database, private files, caches, sessions, workers, mail, remote destinations and backup copies.</li>
+</ul>
+<h2 id="if-sensitive-information-was-entered">If sensitive information was entered</h2>
+<p>Stop further disclosure and revoke or rotate the affected secret at its source. Restrict access to affected stores and copies. Identify the affected event IDs, scope and period without pasting the value into tickets. Check old rule and incident records, queued and failed work, logs, backups and any recipients. Follow the host’s incident and retention procedures for controlled removal and recovery. Masking a dashboard field leaves the underlying record intact. Screening detects some pasted headers, assignments, private keys and credential-bearing URLs. It cannot recognize every secret or personal identifier.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-retention.html"><span>Previous</span>Retention</a><a href="php-delivery.html"><span>Next</span>Delivery and retries</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#captured-events">Captured events</a><a href="#other-storage-and-delivery">Other storage and delivery</a><a href="#if-sensitive-information-was-entered">If sensitive information was entered</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

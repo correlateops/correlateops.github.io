@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Removal for CorrelateOps on Laravel PHP v0.1.2. Each step changes a different part of a local installation.">
+  <title>Removal · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-removal.html" aria-current="page">Laravel PHP</a><a href="go-removal.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html" aria-current="page">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Removal</h1>
+        <p>Each step changes a different part of a local installation. Stop at the level you need. Preserve the package, settings and database until pending work has been accounted for.</p>
+<h2 id="pause-monitoring">Pause monitoring</h2>
+<ol>
+<li><strong>Control delivery and pruning first.</strong> Turn off scheduled pruning in dashboard Settings and disable <code>CORRELATEOPS_SCHEDULE_SIGNALS</code>. Pause any host-defined invocations of <code>correlateops:signals</code>, <code>correlateops:notify</code> and <code>correlateops:prune</code>. Review the outbox and arrange how to handle pending notifications. Disabling capture alone leaves scheduled tasks independent.</li>
+<li><strong>Drain accepted work.</strong> For queued storage, switch Settings to Synchronous while capture is enabled. Restart long-lived producers. Keep the original application key, connections, scope and workers until <a href="php-settings.html#drain-the-local-queue">the drain checks</a> show no pending work. Review failures and delayed jobs. For remote delivery follow the <a href="php-delivery.html#optional-encrypted-database-queue">encrypted queue guide</a> and preserve the original destination. Never clear a shared queue to remove monitoring jobs.</li>
+<li><strong>Stop new capture.</strong> Set <code>CORRELATEOPS_ENABLED=false</code>. You can leave the dashboard available for investigation. Administrators retain their management permissions. Disable the package worker once the queue has drained.</li>
+<li><strong>Withdraw dashboard access</strong> by setting <code>CORRELATEOPS_DASHBOARD_ENABLED=false</code>. Rebuild or clear configuration and route caches after each deployment change. Restart long-lived web, queue and scheduler processes. Check <code>php artisan route:list</code>, <code>php artisan schedule:list</code> and the old dashboard URL. Changing application users does not revoke independent dashboard accounts.</li>
+</ol>
+<p>Both local switches default to true when omitted. Preserve the explicit false values while the package remains installed. Apply any overrides in the host PHP configuration if it takes precedence over environment values.</p>
+<h2 id="remove-integration-files">Remove integration files</h2>
+<ul>
+<li>Back up the application build, database including <code>correlateops_settings</code>, migration ledger, any legacy settings files and encryption keys. Rehearse a restore in isolation. Record unresolved incidents, pending messages and retained evidence according to the host's data policy.</li>
+<li>Remove calls to package APIs, command scheduling, worker definitions and host code importing the package. Review published migrations and schema dumps. Preserve migration history and keep required migrations available for new deployments. Removing a migration file can leave production and fresh installations with different schemas.</li>
+<li>In a reviewed application change, clear stale caches and run <code>composer remove correlateops/laravel-php</code>. If you added a Composer repository specifically for this package, remove that entry. Remove host configuration overrides and credentials after their last consumer is gone. Rebuild the application's caches and reload processes. Verify normal requests, jobs, login and scheduling.</li>
+<li>Keep stored data private as long as it exists. Composer removal leaves database contents, previous private files, historical cache entries, failed jobs and backups under host control. Let shared cache entries expire or remove only keys verified to belong to this installation.</li>
+</ul>
+<h2 id="optional-data-removal">Optional data removal</h2>
+<p>Treat deletion as a separate, explicitly authorized operation. Confirm every service and environment using the tables and the exact database, schema and prefix. Review retention requirements and backup restoration first. A table can contain history for multiple services, including protected alerts and incidents. Do not use global resets, a shared cache flush or a generic rollback as cleanup.</p>
+<p>If removal is approved, prepare a host-specific migration with the database owner. Drop only inventoried package objects in reverse dependency order, preserving host tables, migration records and shared queue infrastructure. Test the migration and a fresh host build against copies. Remove only the reviewed private scope files and dedicated queue artifacts. Reconcile cached copies, logs and backups under the same retention policy.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-upgrade.html"><span>Previous</span>Upgrades</a><a href="php-faq.html"><span>Next</span>Common questions</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#pause-monitoring">Pause monitoring</a><a href="#remove-integration-files">Remove integration files</a><a href="#optional-data-removal">Optional data removal</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

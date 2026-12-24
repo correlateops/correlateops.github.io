@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Capture and investigation for CorrelateOps on Laravel Go v0.1.1. Run the package migrations before enabling new collectors.">
+  <title>Capture and investigation · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-capture.html">Laravel PHP</a><a href="go-capture.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html" aria-current="page">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Capture and investigation</h1>
+        <p>Run the package migrations before enabling new collectors. Register one monitor in the application options and deploy the same options to the web process, scheduler and workers. Each application name and environment has its own scope.</p>
+<h2 id="choose-what-to-capture">Choose what to capture</h2>
+<p>By default, the package listens for reported exceptions and permanent job failures, accepts named custom events and links events from the same HTTP request. Timing, categorized logs, named outgoing HTTP destinations, source locations and command names are opt-in.</p>
+<p>Configure the instance before returning the options in <code>bootstrap/app.go</code>. Use that same instance for <code>QueryListener</code>. Registration takes a snapshot of the host options. To change them, update the application configuration and restart web, queue and scheduler processes. Dashboard preferences still use the host database. This example uses Go's <code>time</code> and <code>log/slog</code> packages.</p>
+<pre tabindex="0"><code class="language-go">monitor := correlateops.New()
+monitor.SlowRequests = time.Second
+monitor.SlowQueries = 500 * time.Millisecond
+monitor.SlowJobs = 2 * time.Second
+monitor.LogCategories = map[string]slog.Level{&quot;checkout&quot;: slog.LevelWarn}
+monitor.OutgoingHTTP = map[string]time.Duration{&quot;inventory&quot;: 750 * time.Millisecond}
+monitor.Timezone = time.UTC
+</code></pre>
+<p>Include the monitor in the existing package list. Wrap the host's query listener to enable slow queries. If the application has no prior listener, use <code>nil</code>.</p>
+<pre tabindex="0"><code class="language-go">Packages:      []laravel.Package{monitor},
+QueryListener: monitor.QueryListener(nil),
+</code></pre>
+<p>Pass the Laravel request or job context to <code>correlateops.Record</code>, context-aware logging calls and <code>correlateops.SendHTTP</code>. Choose constant event names, categories and destination names without customer data, tokens or resource IDs. The package ignores its own database activity. A host listener calling <code>Record</code> during an internal write receives a sanitized error and cannot recursively write another event.</p>
+<p>Request timing stops at handler completion. Each request can buffer 20 slow queries, 20 outgoing HTTP observations and 10 log entries, plus a slow request. Immediate reports and custom events share the request ID. In jobs, Laravel supplies an attempt ID and number. The monitor derives a separate correlation key for each attempt, so a retry has its own timeline. Laravel's processed and permanently failed events join the same attempt when their job metadata is available. Register host jobs as usual. No per-job middleware is required. Slow-query capture applies to requests.</p>
+<p>Set <code>monitor.DisableCapture = true</code> to stop new observations and reject <code>Record</code> while keeping the dashboard available. Set <code>monitor.DisableDashboard = true</code> to omit the dashboard routes independently. This lets the host capture its own routes under <code>/correlateops</code>. While the dashboard is enabled the monitor excludes its URL prefix.</p>
+<p>With <code>monitor.ManageCollectors = true</code>, administrators can restrict host-enabled collection in <strong>Setup</strong>. They can pause categories, sample events, raise timing thresholds and switch to direct storage when queued capture is available. Pauses, minimum durations and sampling apply once before an observation consumes buffer space or collects optional diagnostics. The same policy precedes the separate limit of 60 background log entries per minute per monitor. Filtered observations consume no slots and generate no loss reports. A custom event excluded by policy returns an error. Sampling can affect detection counts and missing-event checks.</p>
+<p>Each process caches settings for up to five seconds. A request using buffered collectors takes a snapshot before running the handler. Its buffered observations keep that policy through storage, including when a long request crosses a refresh. Query callbacks never read settings from the database. Direct captures and workers check the cache when an observation arrives. Waiting callers use their own deadlines within the 200 ms capture budget. A cancelled refresh leaves the next caller free to retry. If settings are unavailable, affected observations are dropped and <code>Record</code> returns a storage error.</p>
+<h2 id="diagnostics-and-grouping">Diagnostics and grouping</h2>
+<p>Reported errors can include up to eight sanitized call names. <strong>Reporting calls</strong> show where an error was reported, which can differ from where it occurred. <strong>Panic calls</strong> use the stack Laravel recovered for a request or job panic. The package stores no raw panic stack, arguments, panic value, error text, SQL, bindings, absolute paths or source code. Host logging remains under application control.</p>
+<ul>
+<li>Set <code>monitor.SourceRoot</code> to the absolute directory containing your application's source to include matching relative Go filenames and line numbers. This also enables the <strong>Query source</strong> field for slow queries. Paths outside the directory, unsupported filenames and unavailable locations are omitted. Builds that trim compiler paths may have no matching locations.</li>
+<li>Set <code>monitor.CaptureCommandNames = true</code> to include a safe command name on failures when Laravel exposes a running command through <code>CurrentHost</code>. One-off commands and test contexts may lack this information. Command arguments are excluded.</li>
+<li>Review your package, function, command and file names before enabling collection. The dashboard can reveal these names to administrators.</li>
+</ul>
+<p>New per-source exception groups use a versioned digest of the qualified Go type, HTTP method and registered route. Two packages can show the same short label while counting separately. Pointers and values of the same type share a group. Previously stored fingerprints and their evidence remain intact. A partially filled per-source window before the upgrade does not receive new v2 exceptions. Combined rules continue counting across types. Deploy together where possible to avoid mixing producers with different grouping behavior.</p>
+<h2 id="optional-encrypted-event-storage">Optional encrypted event storage</h2>
+<p>Direct storage is the default. To move persistence to a worker, set <code>monitor.QueueCapture = true</code>, configure a persistent asynchronous default Laravel queue such as <code>QUEUE_CONNECTION=database</code> and provision the driver's required storage. Configure the same <code>APP_KEY</code>, cipher, application name, environment and monitoring database on the producer and worker. During rotation, retain previous keys in <code>APP_PREVIOUS_KEYS</code> until older jobs drain.</p>
+<p>Start the dedicated worker with the following command.</p>
+<pre tabindex="0"><code class="language-sh">laravel queue:work --queue=correlateops-events
+</code></pre>
+<p>Keep the scheduler running for detection. Alert delivery uses its own <code>QueueDelivery</code> option and worker configuration. Monitor both queues independently.</p>
+<ul>
+<li>A successful <code>Record</code> returns the public event ID after dispatch. The dashboard and detector see the event once the worker persists it. The original occurrence time, request or attempt key and public ID travel in Laravel-encrypted storage jobs. Dispatch occurs outside the application's database transaction, including when that transaction later rolls back.</li>
+<li>A storage job holds at most 51 observations and 96 KiB of unencrypted batch data. The job has a five-second timeout and up to three attempts, with backoffs of ten seconds and one minute. A duplicate delivery preserves already stored event IDs and evaluation state.</li>
+<li><strong>Complete delivery within seven days of occurrence or the current retention period, whichever is shorter.</strong> The worker acknowledges expired rows without inserting them. Fresh rows in the same batch still run. Expiry applies to delayed first delivery and retries. Monitor queue age so undelivered observations do not expire silently.</li>
+<li>Cleanup records the greatest cutoff used to remove evidence for the service and environment. Workers check this timestamp even if their clock runs behind. A longer retention setting cannot revive evidence that could have expired under a previous setting. For older jobs the worker checks the latest 64 policy changes under the cleanup lock. Before the available history it assumes the minimum one-day retention period. Keep producer, worker and scheduler clocks synchronized.</li>
+<li>Synchronous and discard connections cannot provide deferred storage. Encryption errors, invalid queue configuration and dispatch failures produce a sanitized failure without falling back to an inline event insert. Inspect the host's queue configuration, failed jobs, worker logs and database. Restore service and retry valid failed jobs using Laravel's queue tooling. Keep workers running until the queue drains after returning to direct capture.</li>
+<li>Limit access to the queue and failed-job storage. Encryption protects the event payload. Queue metadata, job names, dispatch timing and failed-job diagnostics are still managed by the host.</li>
+</ul>
+<h3 id="observing-loss">Observing loss</h3>
+<p>Set <code>monitor.CaptureLoss</code> to a host-owned buffered <code>chan uint64</code> before registration. Drain it from the host metrics service. Each value is the number of dropped observations in one notification. A slow or absent reader cannot block requests. A full channel misses notifications. Keep the receiver alive for the lifetime of the monitor. Count metrics from each web and worker process. The dashboard's process count alone cannot describe every worker.</p>
+<p>With an enabled capture-health rule, the monitor also attempts to persist a summary of observed drops after storage recovers. A process that exits before flushing can lose that summary. A permanently failed storage job contributes its batch size when the payload can be decoded, otherwise one observed failure.</p>
+<h2 id="investigate-events">Investigate events</h2>
+<p><strong>Overview</strong> shows up to 500 observations from the last hour. Its category counts open a rolling last-hour filter. Choose <strong>All retained events</strong> to broaden the list. Event details show retained request or job-attempt activity in occurrence order, with insertion ID resolving ties. Use <strong>Earlier events</strong> and <strong>Later events</strong> for timelines longer than 60 entries. <strong>Selected event</strong> returns to the detail above the timeline.</p>
+<p><strong>Exceptions</strong> groups recent errors by fingerprint. <strong>Performance</strong> includes failed jobs, slow requests, queries, jobs and outgoing HTTP reports. Each category covers the latest 500 retained observations in 24 hours. Timing statistics describe that sample. Open a group name for its slowest timing or latest failure. <strong>All samples</strong> pages through the group, 25 at a time. <strong>Prepare rule</strong> opens an unsaved draft using supported filters from a scoped event. Review the grouping, threshold, window and destination settings before saving. Drill-down links can expire as the sample changes or retention removes an event.</p>
+<p><strong>Signals</strong> shows up to 25 recent windows per active rule version. Filter by rule or threshold state. <strong>Matching events</strong> opens the retained evidence. An alert link appears when one exists.</p>
+<p>Dashboard dates, alert previews and outgoing alert email use the server's location unless <code>monitor.Timezone</code> is set to a Go <code>*time.Location</code>. Use <code>time.UTC</code> or load a named zone with <code>time.LoadLocation</code> and handle its error during startup. Set the same zone on web, scheduler and worker processes. Detection windows, stored instants and console timestamps remain unchanged.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-storage.html"><span>Previous</span>Database support</a><a href="go-rules.html"><span>Next</span>Alerts and incidents</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#choose-what-to-capture">Choose what to capture</a><a href="#diagnostics-and-grouping">Diagnostics and grouping</a><a href="#optional-encrypted-event-storage">Optional encrypted event storage</a><a href="#observing-loss">Observing loss</a><a href="#investigate-events">Investigate events</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

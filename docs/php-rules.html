@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Alerts and rules for CorrelateOps on Laravel PHP v0.1.2. First enable the dashboard and install Signals.">
+  <title>Alerts and rules · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-rules.html" aria-current="page">Laravel PHP</a><a href="go-rules.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html" aria-current="page">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Alerts and rules</h1>
+        <h2 id="manage-local-alerts">Manage local Alerts</h2>
+<p>First <a href="php-dashboard.html#enable-the-dashboard">enable the dashboard</a> and <a href="php-signals.html#detect-recurring-exceptions">install Signals</a>. Publish the optional Alerts migration and run it on the same connection. For a separate database, <a href="php-setup.html#separate-monitoring-database">change both the connection and the migration path</a>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-alert-migrations
+php artisan migrate --path=database/migrations/2026_12_15_000003_create_correlateops_alerts_tables.php
+</code></pre>
+<p>If routes are cached, run <code>php artisan route:cache</code>. Restart long-lived processes. Every dashboard admin can manage rules and respond to Alerts for the configured service and application environment.</p>
+<ol>
+<li>Open <strong>Alert rules</strong> at <code>/correlateops/alert-rules</code> or under your custom dashboard path. Enter a unique name of up to 80 characters without sensitive information. For this workflow choose <strong>Repeated exception Signals</strong> if the monitor selector is available. To alert on specific queries, requests, jobs and other activity, <a href="php-rules.html#configure-monitor-rules">configure monitor rules</a>.</li>
+<li>Choose <strong>Medium or High</strong> (at least three matching exceptions in one window) or <strong>High only</strong> (at least ten). Choose the resulting Alert severity of Medium, High or Critical.</li>
+<li>Select <strong>Create rule</strong>, then <strong>Enable</strong>. Rules start disabled. The existing <code>php artisan correlateops:signals</code> command evaluates each enabled rule when it creates or updates a Signal. Saving a rule does not scan unchanged Signals. Disabling a rule stops future matches and leaves existing Alerts available.</li>
+<li>Open <strong>Alerts</strong> to see <strong>All</strong> retained alerts by default, including resolved ones. Choose <strong>Unresolved</strong> to see open and acknowledged alerts. Select an alert to inspect the events counted through its last match. <strong>Recent rule matches</strong> shows up to 20 matches with the rule version, threshold, severity and event count. <strong>View current Signal</strong> can include later events.</li>
+<li>Choose <strong>Acknowledge</strong> to record that someone is responding. Choose a resolution reason and select <strong>Resolve</strong> to close an open or acknowledged Alert. The package records the dashboard admin ID and UTC time for each response. If another admin or the detector changed the record, refresh and review it before submitting again.</li>
+</ol>
+<p>On <strong>Alert rules</strong>, <strong>Alert history</strong> shows the unresolved count across all versions and opens every retained Alert for that rule. The filter uses the public rule ID, so earlier names remain visible after a rename. Switch between <strong>Unresolved</strong>, <strong>Open</strong>, <strong>Acknowledged</strong>, <strong>Resolved</strong> or <strong>All</strong>. Opening evidence and returning to the list keeps the selected rule, status and page. <strong>Clear rule filter</strong> shows the same status across rules. A disabled rule still has a history.</p>
+<p>To pause detection, select <strong>Disable</strong>. To remove a rule permanently, open <strong>Edit rule → Delete rule</strong> and choose <strong>Confirm deletion</strong>. Select <strong>Cancel deletion</strong> to keep it. Deleting stops future checks and frees the name. An existing alert stays open until a responder resolves it manually. Its evidence, incident links and queued notifications remain in place. Acknowledge or resolve the alert to stop pending deliveries.</p>
+<p>Unused rules are removed immediately. Where retained alerts reference a rule, CorrelateOps removes its monitor settings and keeps a disabled reference for history links. Alert records retain the original name. Pruning removes unused references in batches of up to 500. A replacement rule gets a new identity and history.</p>
+<p>Each matching repeated exception rule opens one Alert per Signal. A later match updates the count and severity while preserving acknowledgement. A new match after resolution opens a separate Alert. A different 15-minute window produces a separate Signal. The detector saves Signal changes, matches and Alerts in one transaction. A failed batch can be retried. Outbound notifications are optional. Alerts do not automatically create incidents.</p>
+<h3 id="alert-retention-and-rollback">Alert retention and rollback</h3>
+<p><strong>Open and acknowledged Alerts can keep evidence indefinitely.</strong> Pruning retains the entire linked Signal and its events until all its Alerts are resolved. As <a href="php-retention.html#retention-and-failure-behavior">retention holds</a> expire, pruning removes events in batches and retires the Signal, resolved Alerts and match history with the last evidence. Rules remain available.</p>
+<p>Before rolling back Alerts, pause detection and pruning. If installed, roll back reviews before Incidents, then roll back monitor rules and notifications before Alerts. Rollback permanently deletes rules, Alerts and match history. Signals, evidence counts and Events remain. Normal pruning resumes without Alert protection.</p>
+<h2 id="configure-monitor-rules">Configure monitor rules</h2>
+<p>Guided installation includes these tables. For a manual installation, install <a href="php-rules.html#manage-local-alerts">Alerts</a> first. Publish and run the following migrations on the same connection. For a separate database, <a href="php-setup.html#separate-monitoring-database">change both the connection and the migration path</a>. The first adds monitors and their delivery queue. The second records the original window end for <a href="php-retention.html#retention-and-failure-behavior">retention</a>. Existing repeated exception rules continue to work without either table.</p>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-monitor-migrations
+php artisan migrate --path=database/migrations/2026_12_16_000001_create_correlateops_monitor_rules_tables.php
+php artisan vendor:publish --tag=correlateops-window-migrations
+php artisan migrate --path=database/migrations/2026_12_17_000000_create_correlateops_evidence_windows_table.php
+</code></pre>
+<p>Open <strong>Alert rules</strong> and name a rule. Pick one monitor, apply optional filters and choose how many matches in a window should open an Alert. Each rule counts all events matching all its filters in the current service and environment. Use separate rules for different destinations, thresholds or routes. Use safe names and descriptions.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Monitor</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slow queries</td>
+<td>3 PostgreSQL queries longer than 500 ms in 10 minutes</td>
+</tr>
+<tr>
+<td>Slow HTTP requests</td>
+<td>2 <code>QUERY</code> requests to <code>orders/{order}</code> longer than 1,500 ms in 5 minutes</td>
+</tr>
+<tr>
+<td>Slow outgoing HTTP or outgoing HTTP failures</td>
+<td>5 slow POSTs, or a separate rule for 5xx responses or connection failures</td>
+</tr>
+<tr>
+<td>Exceptions</td>
+<td>One exact exception class, route template or fingerprint</td>
+</tr>
+<tr>
+<td>Slow jobs or failed jobs</td>
+<td>A job class, optionally with a duration and outcome for slow jobs or exception class for failures</td>
+</tr>
+<tr>
+<td>Logs or custom events</td>
+<td>An exact log level or custom name, optionally filtered by stored severity</td>
+</tr>
+<tr>
+<td>Missing custom event</td>
+<td>No <code>backup.done</code> event within the configured interval after enabling or the latest activity</td>
+</tr>
+<tr>
+<td>Capture failures or storage health</td>
+<td>Disabled capture, settings outages, recorded losses, failed writes, invalid retention or events eligible for pruning</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Check <strong>Capture health</strong> and enable the required collectors in <a href="php-settings.html#configure-monitoring-in-the-dashboard">Settings</a>. The form and enabled rules flag disabled collectors, duration gaps and log filters that cannot match. For example, with capture set to 500 ms a rule for queries longer than 250 ms cannot see executions between those thresholds. <strong>Edit capture settings</strong> opens the relevant switch or threshold. Reload the rule form after updating capture in another tab. Only stored events can match. <strong>Longer than</strong> is strictly greater than the value entered. Blanks accept any value. Use the exact Laravel route template. For example, <code>demo/orders/{order}</code> matches every order ID on that route. Omit query strings and wildcards such as <code>demo/orders/*</code>. When preview or save fails validation, the form stays open with the errors beside the affected fields. Correct the highlighted values and try again. The status filter accepts a code, a class such as <code>5xx</code>, or <code>connection</code> for outgoing failures.</li>
+<li>Select <strong>Preview matches</strong> to check the latest 1,000 retained events of that kind in 1 hour, 24 hours or 7 days. Preview shows up to three examples and counts qualifying windows before cooldown. Health rules show past observations or heartbeat activity. Preview makes no changes.</li>
+<li>Choose severity and optional channels. Leave all channels unchecked for dashboard only. Select <strong>Create rule</strong>, then <strong>Enable</strong>. Enabling a monitor or <a href="php-rules.html#edit-a-monitor-safely">restarting its evaluation</a> records the highest visible storage ID. Only higher IDs qualify for that rule version. A job captured before activation can count if the worker stores it afterward. The original occurrence time still determines its window. An earlier insert with an ID at or below the activation boundary remains excluded even if it commits later. Existing Alerts and their evidence remain available.</li>
+<li><a href="php-signals.html#schedule-detection">Schedule detection</a> or run <code>php artisan correlateops:signals</code>. Each run visits up to 20 monitors in least recently checked order. Event and heartbeat rules read at most 250 candidates per rule, including rechecks. <a href="php-retention.html#catching-up-safely">Storage rules</a> use their own retention scan limits. Repeat to drain a backlog. Exception processing is reported separately. Monitor checks and new matches count per rule, so one event can contribute to several rules. Matches include recovered late events and generated health alerts. Openings, updates and cooldown suppressions are counted per window.</li>
+<li>Investigate from <strong>Alerts</strong>. Each rule version uses fixed UTC windows of 1–1,440 minutes aligned to the Unix epoch. Counts reset at window boundaries. An open or acknowledged Alert updates with further matches in its window. Cooldown suppresses new openings across windows until the next eligible match. A nonzero auto-resolve interval closes quiet Alerts once the interval has passed since both opening and the last matching event. For <strong>Storage health</strong>, <strong>Capture failures</strong> and <strong>Missing custom event</strong>, choose <strong>On first healthy check</strong> to close the alert as soon as detection confirms recovery. The <strong>Window</strong> setting still governs detection. Choose <strong>Off</strong> to resolve manually. Without JavaScript, enter zero for off or any positive whole number up to 10,080 for the first healthy check. Existing positive values are preserved on an unchanged save. Zero disables cooldown.</li>
+</ol>
+<h3 id="create-a-rule-from-a-report">Create a rule from a report</h3>
+<p>Choose a report with results. For a narrower rule, select a method or driver, or open a group before choosing <strong>Create rule from this report</strong> above the results table.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Report</th>
+<th>From the list</th>
+<th>From a group</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slow HTTP requests</td>
+<td>Selected method across all routes</td>
+<td>Method and exact route template, such as <code>QUERY orders/{order}</code></td>
+</tr>
+<tr>
+<td>Slow queries</td>
+<td>Selected database driver</td>
+<td>All sources for the selected driver, even on a source detail</td>
+</tr>
+<tr>
+<td>Outgoing HTTP → Failures</td>
+<td>Selected method across all failures</td>
+<td>Method and exact status code or <code>connection</code></td>
+</tr>
+<tr>
+<td>Outgoing HTTP → Slow responses</td>
+<td>Selected method across all slow responses</td>
+<td>Method and exact status code</td>
+</tr>
+<tr>
+<td>Jobs → Failed jobs</td>
+<td>All job classes</td>
+<td>One class across all exception types</td>
+</tr>
+<tr>
+<td>Jobs → Slow attempts</td>
+<td>All job classes</td>
+<td>One class across all outcomes, including releases and retries</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Select <strong>Create rule from this report</strong>. Without a method or driver filter, a list covers all captured events on that tab.</li>
+<li>Check the conditions and initial counts in <strong>New rule</strong>. For example, a rule started from <code>QUERY 503</code> on <strong>Failures</strong> counts every captured outgoing <code>QUERY</code> response with that status. On <strong>Slow responses</strong> it counts only captured slow responses with that method and status.</li>
+<li>Give the rule a name. The report period sets <strong>Look back</strong> for the preview. The rule starts with one occurrence in a ten-minute window. Adjust <strong>Occurrences</strong>, <strong>Window</strong> and any other conditions, then select <strong>Preview matches</strong>. A qualifying window meets the occurrence threshold. The preview checks at most the newest 1,000 retained events of that kind in this period, before cooldown.</li>
+<li>Leave channels unchecked for dashboard-only alerts or choose a <a href="php-notifications.html#send-alert-notifications">configured destination</a>. Select <strong>Create rule</strong>, review the disabled rule, then <strong>Enable</strong>. Only newly stored events count after activation. A queued event captured earlier can count if the worker stores it after you enable the rule. <a href="php-signals.html#schedule-detection">Run the scheduler</a> for automatic checks.</li>
+</ol>
+<p>The report's capture threshold, sorting, source label and SQL are never copied into the rule. A source filter can make the report count smaller than the preview. If a route template or job class is unknown, the group has no shortcut. Use the list to monitor a broader scope. Refresh and rule-list pagination keep the original suggestion. Group links use a retained event. If a link says <strong>Report unavailable</strong>, reopen the report to choose a current result.</p>
+<h3 id="check-a-missing-heartbeat">Check a missing heartbeat</h3>
+<p><strong>Missing custom event</strong> uses the time the event occurred. A delayed write can still count if the heartbeat is recent enough. The detector ignores invalid calendar dates and times later than its current UTC second, including on recovery. Fractions within the current second count. Keep the producer, worker and scheduler clocks in sync.</p>
+<p>The detector discards a saved last activity that is malformed or ahead of its clock. The deadline runs from activation or the latest verified activity, whichever is later. An overdue rule can open an Alert even if a future heartbeat is stored. The normal scan revisits up to 100 older candidates per pass. Once the clock catches up, a retained heartbeat can qualify on a later pass if it is still within the interval.</p>
+<p><strong>Check incomplete · Heartbeat status unknown</strong> can appear during a backlog or after a clock rollback. Let scheduled detection catch up and check the clocks. A damaged activation time also prevents a decision. If the stored start time is invalid, review pending work and open Alerts before <a href="php-rules.html#edit-a-monitor-safely">disabling and re-enabling the rule</a> to start a new evaluation. An existing Alert stays open until a recent heartbeat confirms recovery on its rule version with auto-resolve enabled or an operator resolves it.</p>
+<h3 id="edit-a-monitor-safely">Edit a monitor safely</h3>
+<p>Open <strong>Alert rules → Edit rule</strong>. Saving unchanged settings shows <strong>No changes to save</strong>. The rule keeps its version, waiting events, running counts, last evaluation and cooldown. No entry is added to <strong>Recent changes</strong>. The form still checks the saved version and selected channels. If another administrator has changed the rule, reload it before editing again.</p>
+<p>Before changing an enabled monitor, check <strong>events waiting</strong> and <strong>Alert history</strong>. The count shows up to 250+ candidates before filters. It can change while the editor is open. Zero cannot rule out a late commit with an earlier ID. Let <a href="php-signals.html#schedule-detection">detection</a> catch up first if those events matter.</p>
+<p>Select <strong>Restart evaluation if I save changes</strong> and then <strong>Save changes</strong>. Even a rename or a description, channel or threshold change starts a new version and clears cooldown. Event monitors skip events at or below the new starting ID. Capture and storage monitors check current health. Switching to or from an event monitor also requires confirmation. Leave the checkbox clear to prevent a restart. Validation errors and missing confirmation appear in the form. A stale version opens a conflict page. Reload the current rule before reapplying your edits.</p>
+<p><strong>Disable</strong> stops checks and automatic resolution. You can edit a disabled monitor before enabling it again. Re-enabling starts a fresh evaluation. Open and acknowledged alerts from earlier evaluations retain their evidence and need manual resolution. After a successful save, enable or disable, the dashboard returns to the rule on its current page.</p>
+<h3 id="investigate-a-missing-alert">Investigate a missing alert</h3>
+<ol>
+<li>Check <strong>Capture health → Signal detection</strong>. The latest run and last successful run need a shared cache. A recent run can leave work for other rules or for the next batch. A skipped exception or unavailable monitor needs <a href="php-signals.html#recover-from-partial-detection">repair</a>. Check the worker too if you use queued storage.</li>
+<li>Open <strong>Alert rules</strong>. The waiting count covers new stored events of that kind before filters and stops at 250+. The age is the earliest occurrence among the first 251 candidates by ID. The package cannot count requests that never reached storage. Compare the last check with the last batch. Idle checks preserve the previous decision.</li>
+<li>Compare new and rechecked events, matches, windows and the busiest window. Window totals include earlier contributions. A threshold of five misses if three queries land in one window and two in the next. Five in a single window can open an alert. The displayed times include the host timezone’s UTC offset at each boundary. An existing alert can update without another notification. Cooldown can suppress a new alert.</li>
+<li>Follow <strong>Alert history</strong> for attempts, cancellation and delivery results. <strong>View current rule and evaluation</strong> returns to the current rule, which may have changed since opening. <strong>Capture health → Notifications</strong> identifies paused work and the oldest due delivery.</li>
+</ol>
+<p>Forward progress uses the rule’s service, environment and event kind. A separate backward pass revisits up to 100 older IDs of that kind per check, working down to activation before restarting. Previously linked events cannot contribute twice to the same rule version. A delayed commit can take a full pass to appear. The waiting count excludes this background work. Keep writes short and retain data long enough for both passes. A row deleted before discovery cannot be recovered.</p>
+<p>The scheduler and monitoring database must be operational for health checks. <a href="php-delivery.html#local-loss-alerts">Local loss alerts</a> require a separate metrics cache. Use the same monitoring connection name for producers, workers and detection. If a counter disappears, <strong>Check incomplete</strong> can keep a known loss open. Check the cache and verify capture before resolving the alert. A complete database or scheduler outage needs independent supervision.</p>
+<p>Before rolling back these migrations, pause pruning, detection and notification schedules, disable monitor rules and preserve any history you need. Roll back the window table first. This discards stored window ends, leaving the older group protection described above. Rolling back the monitor migration removes monitor settings and per-channel delivery history. Existing Alerts retain their evidence. Restore the monitor settings from a backup or create replacement rules with new names after reinstalling.</p>
+<h3 id="choose-notification-channels">Choose notification channels</h3>
+<p>Configure destinations only in the host environment or secret store. Each channel has one destination per host configuration. The rule editor shows which environment variables to set or check under each unavailable channel. It never displays their values. For email, set <code>CORRELATEOPS_ALERT_EMAIL</code> to one recipient even if Laravel’s <code>MAIL_*</code> settings already work. If an earlier published configuration overrides these keys, merge the new entries from <code>config/correlateops.php</code>. Refresh cached configuration and restart long-lived processes.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Host settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email</td>
+<td><code>CORRELATEOPS_ALERT_EMAIL</code> for one recipient. Configure Laravel's default mailer, sender and a transport timeout shorter than 60 seconds.</td>
+</tr>
+<tr>
+<td>Slack</td>
+<td><code>CORRELATEOPS_ALERT_SLACK_URL</code> for a <a href="https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/">Slack incoming webhook</a> on <code>hooks.slack.com</code></td>
+</tr>
+<tr>
+<td>Discord</td>
+<td><code>CORRELATEOPS_ALERT_DISCORD_URL</code> for a <a href="https://docs.discord.com/developers/resources/webhook">Discord webhook</a> on <code>discord.com</code></td>
+</tr>
+<tr>
+<td>Telegram</td>
+<td><code>CORRELATEOPS_ALERT_TELEGRAM_TOKEN</code> and <code>CORRELATEOPS_ALERT_TELEGRAM_CHAT_ID</code> for <a href="https://core.telegram.org/bots/api#sendmessage">sendMessage</a></td>
+</tr>
+<tr>
+<td>Signed webhook</td>
+<td>Use the <a href="php-notifications.html#send-alert-notifications">signed webhook settings</a> below. Install the original outbox for repeated exception Signals as enabling the webhook also applies to them.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Enable the <a href="php-signals.html#schedule-detection">package schedule</a> or schedule delivery yourself. Check <code>php artisan correlateops:notify --status</code> without sending. The rule form, Capture health and status output flag a log or array mailer, a missing default sender and an unset or unsuitable SMTP timeout. They inspect configuration only. Configure a positive timeout well below the 60-second lease and check total delivery time for custom or failover transports. No probe reaches the mail service. Email acceptance confirms handoff to Laravel’s mailer. Check the provider for inbox delivery.</p>
+<p>The sender shares its ten-message limit across queues. Each monitor channel has independent attempts. If a selected destination is unavailable at opening, that channel fails immediately. Removing a destination later pauses existing messages until it returns or they expire after 24 hours. Only the original destination can receive pending work. A different destination at dispatch fails the message permanently. Refresh cached configuration and restart long-lived processes together to avoid mismatches. Paused, expired and changed counts are subsets of the stored totals. Acknowledging or resolving cancels due deliveries before sending. In-flight delivery can finish, and a crash after acceptance can cause duplicates. The dashboard shows each outcome. Host-wide mail redirection settings also apply. Chat and email notifications include the monitor category. External messages include service, environment, severity, count and the public Alert identifier. Rule text and captured payloads stay local.</p>
+<p>Email includes a responsive HTML version and plain text. The opening time uses the host timezone and UTC offset. Set Laravel’s <code>APP_URL</code> to the site root that responders can reach, including any deployment subdirectory. With the dashboard enabled, <strong>View alert</strong> opens the protected alert page and preserves the destination through sign-in. The link is omitted for unsupported URLs, including URLs containing credentials, query strings or fragments.</p>
+<p><strong>Sender configuration</strong> means a delivery attempt failed after the channel was verified. Check that the PHP process running <code>correlateops:notify</code> has the cURL extension enabled. This delivery is final. Check the sender before the next Alert opens.</p>
+<p><strong>Delivery paused</strong> means the original destination is currently unavailable. Restore the original settings before expiry. <strong>Destination changed</strong> means a configured destination differs from the original. If the message is still pending, restore the original settings before the next attempt. Once the sender marks it failed, the decision is final. For email, compare <code>CORRELATEOPS_ALERT_EMAIL</code> in the processes opening and delivering Alerts. For signed webhooks, compare <code>CORRELATEOPS_ALERT_WEBHOOK_URL</code>. Refresh cached configuration and restart a long-running <code>schedule:work</code> if it inherited older settings.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-signals.html"><span>Previous</span>Scheduled detection</a><a href="php-notifications.html"><span>Next</span>Notifications</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#manage-local-alerts">Manage local Alerts</a><a href="#alert-retention-and-rollback">Alert retention and rollback</a><a href="#configure-monitor-rules">Configure monitor rules</a><a href="#create-a-rule-from-a-report">Create a rule from a report</a><a href="#check-a-missing-heartbeat">Check a missing heartbeat</a><a href="#edit-a-monitor-safely">Edit a monitor safely</a><a href="#investigate-a-missing-alert">Investigate a missing alert</a><a href="#choose-notification-channels">Choose notification channels</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

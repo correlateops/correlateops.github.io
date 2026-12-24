@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Capture and sampling for CorrelateOps on Laravel PHP v0.1.2. See the quick start to install the package.">
+  <title>Capture and sampling · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-capture.html" aria-current="page">Laravel PHP</a><a href="go-capture.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html" aria-current="page">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Capture and sampling</h1>
+        <p>See the <a href="php.html">quick start</a> to install the package. Local monitoring uses <a href="php-settings.html#configure-monitoring-in-the-dashboard">dashboard settings</a>. Environment variables for remote collectors apply only in remote mode.</p>
+<h2 id="monitoring-modes">Monitoring modes</h2>
+<h3 id="local-storage">Local storage</h3>
+<p>For a partial installation, follow the <a href="php-setup.html#store-events-locally">manual setup</a>. The package stores sanitized occurrences in <code>correlateops_events</code> and <a href="php-settings.html#keep-settings-across-releases">dashboard preferences</a> in <code>correlateops_settings</code> on the default or explicitly selected Laravel connection. The database compatibility suite covers SQLite, PostgreSQL 16, MySQL 8.0, MariaDB 10.11 and SQL Server 2022 on Laravel 12 and 13. Capture writes synchronously by default. To <a href="php-settings.html#queue-local-event-storage">queue local writes</a>, select <strong>Settings → Event storage → Queued</strong> and run <code>php artisan queue:work --queue=correlateops</code> on your Laravel database or Redis queue. Check pending jobs, worker activity and failures in <strong>Capture health</strong>. The <a href="php-storage.html#local-database-schema">local schema</a> uses 64-bit integer keys throughout. Earlier character-key installations require a separate data migration or a fresh database. The local service defaults to Laravel’s <code>APP_NAME</code>. Set <code>CORRELATEOPS_SERVICE=laravel</code> to keep the previous default scope when upgrading.</p>
+<p>With the <a href="php-investigation.html#request-and-job-correlation">execution migration</a>, enabled collectors and custom events share a timeline during one active Laravel HTTP kernel invocation or queue attempt. The writer uses one insert with no metadata lookup. On a database that reports the execution column missing, it retries the batch without links and remembers the older layout for that connection until Laravel clears the scope. A database server can log the initial missing-column error on an older schema. Apply the migration before resuming producers to avoid it. The queue retains the producer’s ID through storage retries. If adding IDs would exceed the 512 KiB batch limit, the entire otherwise valid batch is retained without links. Capture outside these lifecycles, including commands and custom kernels without Laravel’s request start time, can be unlinked.</p>
+<h3 id="embedded-dashboard">Embedded dashboard</h3>
+<p><a href="php-dashboard.html#enable-the-dashboard">Use the dashboard</a> to review local activity, grouped exceptions, occurrence history across releases, recent events and capture settings at <code>/correlateops</code>. Run <code>php artisan correlateops:admin</code> to create additional logins. The dedicated Laravel guard uses separate admin accounts. Only grant access to trusted application-wide operators. The package includes its own Blade views, CSS and JavaScript. No frontend build is required. Times use the host application timezone. Hover, focus or tap a relative time to see the exact date, time and offset.</p>
+<p>In <a href="php-investigation.html#inspect-events-and-evidence">Events</a>, filter by collector and open an Event ID to check safe details, Signal membership, Alert evidence and recovery references.</p>
+<p><a href="php-investigation.html#investigate-a-failure">Record failure details</a> adds optional application locations and Artisan context to new local exceptions and application locations to failed jobs. Settings default to off for these extra fields. Collection happens before local queue delivery. The reporting command can be the parent that catches a nested error. The scheduler can identify a failing Artisan task when Laravel reports the same exception object. A nonzero return alone creates no report. These details leave grouping, event counts and remote reports unchanged.</p>
+<p>The <a href="php-investigation.html#reading-the-dashboard">Overview</a> links to active Incidents, unresolved Alerts and recent Signals. It shows notification counts, the detection backlog and the time of the last successful run when available in Laravel's cache.</p>
+<h3 id="local-signals">Local Signals</h3>
+<p>The installer includes <a href="php-signals.html#detect-recurring-exceptions">Signals</a>. Set <code>CORRELATEOPS_SCHEDULE_SIGNALS=true</code> to run detection followed by notification delivery every minute through the host Laravel scheduler. This can send messages to configured destinations. Check <strong>Capture health</strong> for recent runs and <strong>Alert rules</strong> for pending events and the last decision. You can also run <code>php artisan correlateops:signals</code> manually. Three distinct occurrences of the same exception in a fixed 15-minute UTC window produce a Medium Signal. Ten raise it to High. Open <strong>Signals</strong> in the dashboard to inspect the exact events that counted. Detection is optional and runs separately from event capture.</p>
+<h3 id="local-alerts">Local Alerts</h3>
+<p>The installer includes <a href="php-rules.html#manage-local-alerts">Alerts</a>. Dashboard admins can create rules, acknowledge Alerts and record a resolution. Rules start disabled. Once enabled, they apply to new and updated Signals during <code>php artisan correlateops:signals</code>. Unresolved Alerts keep their supporting events past the normal retention cutoff. Notification delivery is off by default.</p>
+<p><a href="php-rules.html#configure-monitor-rules">Configure monitor rules</a> for slow queries, HTTP requests including QUERY, outgoing calls, jobs, exceptions, logs, custom activity, missed heartbeats and monitoring health. Preview recent matches before enabling a rule. <a href="php-rules.html#edit-a-monitor-safely">Editing a monitor</a> preserves progress on an unchanged save. Check waiting events before confirming a restart. Open its <strong>Alert history</strong> to follow past and current matches across edits. Choose dashboard-only delivery or select email, Slack, Discord, Telegram or a signed webhook per rule.</p>
+<h3 id="alert-notifications">Alert notifications</h3>
+<p><a href="php-notifications.html#send-alert-notifications">Configure a signed webhook</a> to notify a receiver you control when an Alert opens. The optional outbox keeps pending work in your monitoring database. The <a href="php-signals.html#schedule-detection">package schedule</a> includes delivery and retries. For manual delivery, run <code>php artisan correlateops:notify</code>. Use <code>php artisan correlateops:notify --status</code> to check configuration and counts without sending anything.</p>
+<h3 id="local-incidents">Local Incidents</h3>
+<p><a href="php-incidents.html#manage-local-incidents">Set up incident management</a> to declare an Incident from an unresolved Alert. Dashboard admins can take ownership, record investigation notes, check the evidence available at declaration and document recovery. Incidents have their own timeline and resolution. No webhook or queue worker is required.</p>
+<h3 id="incident-reviews">Incident reviews</h3>
+<p><a href="php-incidents.html#review-and-close-incidents">Enable closure reviews</a> to record the root cause, lessons learned and follow-up decisions after recovery. The dashboard records the reviewer and closes the Incident in one transaction. Follow-ups stay local and require no external task tracker.</p>
+<h3 id="remote-reporting">Remote reporting</h3>
+<p>Create an Event Source in the target application environment. Store the bearer credential in your secret store. Configure the host application with the full HTTPS ingestion URL and a stable service name. Release is optional.</p>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_DRIVER=remote
+CORRELATEOPS_ENABLED=true
+CORRELATEOPS_ENDPOINT=https://ops.example.org/api/v1/organizations/&lt;organization-uuid&gt;/events
+CORRELATEOPS_TOKEN=&lt;event-source-credential&gt;
+CORRELATEOPS_SERVICE=checkout
+CORRELATEOPS_RELEASE=1.0.0
+</code></pre>
+<p>For local testing only, set <code>CORRELATEOPS_ALLOW_LOCAL_HTTP=true</code> to allow HTTP on <code>localhost</code>, <code>127.0.0.1</code> or <code>[::1]</code>. See <a href="php-remote.html#local-http-without-a-certificate">local HTTP setup</a>.</p>
+<p>Refresh cached configuration and restart long-lived workers after changes. Run <code>php artisan correlateops:test</code> to send one real custom operational event. Exit 0 confirms HTTP 202. Open the Event Source details before running the command, then select <strong>Check connection</strong> to see a new test receipt. This requires event read access. The command marks its event with <code>attributes.sdk_test=laravelphp</code>. On failure check the command guidance, TLS, endpoint and credential. Automatic reporting is off by default. Set <code>CORRELATEOPS_ENABLED=false</code> to disable it.</p>
+<h2 id="reporting-behavior">Reporting behavior</h2>
+<p>Exception capture uses Laravel’s public <code>reportable</code> callback, including on forwarding console handlers such as Collision. Upgrading can surface previously missed console exceptions. The configured exclusions and duplicate suppression still apply.</p>
+<p>Laravel controls which exceptions are reportable. With remote reporting enabled, the default is one synchronous request per distinct exception object, with a 250 ms connection timeout and a 750 ms overall timeout. Delivery failures are dropped. There are no redirects, retries or queue requirements. Normal exception logging continues. If Laravel resolves encryption middleware again while terminating a request that already reported a missing application key, the SDK suppresses the repeated missing-key report and the resulting headers-already-sent shutdown error. A new request reports independently.</p>
+<p>Review the data policy before enabling reporting. Reports include exception class, up to ten class and method names, application-relative source file when available, route template, service and optional release. Use non-sensitive identifiers. Messages, arguments, full paths, headers, request inputs and user details are excluded. Grouping uses class, application origin, first eligible frame and route template. Distinct errors at the same location may group together.</p>
+<h2 id="custom-application-events">Custom application events</h2>
+<p>With the SDK enabled, inject <code>CustomEventClient</code> into a Laravel service or job. You can report an event by name alone. To include fields, first list their names in the host configuration, rebuild the configuration cache and restart workers.</p>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_CUSTOM_FIELDS=region,items,cached
+</code></pre>
+<pre tabindex="0"><code class="language-php">use CorrelateOps\LaravelPhp\CustomEventClient;
+use CorrelateOps\LaravelPhp\CustomEventResult;
+use CorrelateOps\LaravelPhp\EventSeverity;
+
+final class CheckoutTelemetry
+{
+    public function __construct(private readonly CustomEventClient $events) {}
+
+    public function completed(int $items, bool $cached): CustomEventResult
+    {
+        return $this-&gt;events-&gt;report('checkout.completed', EventSeverity::Low, [
+            'region' =&gt; 'east',
+            'items' =&gt; $items,
+            'cached' =&gt; $cached,
+        ]);
+    }
+}
+</code></pre>
+<p>Each call returns a <code>CustomEventResult</code>. Keep your business operation independent of this result.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Accepted</code></td>
+<td>Local storage accepted the write or remote ingestion returned HTTP 202.</td>
+</tr>
+<tr>
+<td><code>Queued</code></td>
+<td>The encrypted queue accepted the job. A worker still needs to deliver it.</td>
+</tr>
+<tr>
+<td><code>Invalid</code></td>
+<td>The SDK rejected the entire call before delivery. Check the name, severity and fields.</td>
+</tr>
+<tr>
+<td><code>Dropped</code></td>
+<td>Sampling or the per-minute limit excluded this call.</td>
+</tr>
+<tr>
+<td><code>Unavailable</code></td>
+<td>Reporting is disabled, suppressed, misconfigured or delivery could not be confirmed. Check <code>correlateops:test</code> and worker health.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sync delivery runs in the caller. For remote reporting, use the <a href="php-delivery.html#optional-encrypted-database-queue">encrypted queue</a> for background delivery. Each call creates a new occurrence, so repeating an uncertain call can produce duplicates.</p>
+<p>The SDK sends <code>custom.operational_event</code> with <code>attributes.sdk_kind=custom</code>. The payload contains <code>name</code> and the supplied fields. Use stable event names and explicitly selected, non-sensitive values. Never forward request data, credentials, personal details or free-form messages. The SDK cannot identify every secret in an allowed value.</p>
+<ul>
+<li>Names start with a lowercase ASCII letter and contain up to 80 lowercase letters or digits separated by optional single dots, hyphens or underscores.</li>
+<li>Severity defaults to <code>EventSeverity::Informational</code>. The matching strings are <code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>informational</code> and <code>unknown</code>.</li>
+<li>Configure up to 64 lowercase ASCII snake_case keys of up to 48 characters each, starting with a letter. No fields are allowed by default. Keep <code>name</code>, envelope fields, service, release, ownership, timestamps, credentials, <code>sdk_*</code> and <code>*_id</code> out of the list. An invalid list disables custom reporting. Run <code>php artisan correlateops:test</code> to check configuration.</li>
+<li>Supply at most 16 allowed fields per event. Use booleans, integers, finite floats or UTF-8 strings of at most 256 bytes without control characters. Nested data and nulls invalidate the call.</li>
+</ul>
+<h2 id="explicit-batches">Explicit batches</h2>
+<p>Use <code>reportBatch</code> on the same injected client to submit an ordered list of 1–100 custom events. Each item takes the same name, optional severity and optional allowlisted fields as <code>report</code>.</p>
+<pre tabindex="0"><code class="language-php">$result = $events-&gt;reportBatch([
+    ['name' =&gt; 'checkout.started', 'fields' =&gt; ['region' =&gt; 'east']],
+    ['name' =&gt; 'checkout.completed', 'severity' =&gt; 'low', 'fields' =&gt; ['items' =&gt; 3]],
+]);
+</code></pre>
+<p>A malformed item invalidates the whole call. Payload and attributes together must fit within 64 KiB per event. The SDK caps the complete encoded request at 512 KiB. Reduce the number or size of items if it exceeds the limit. The SDK never splits a batch or buffers unrelated calls.</p>
+<p>For remote reporting, keep the configured endpoint ending in <code>/events</code>. The client appends <code>/batch</code> for batches, assigns each item a separate external ID and creates one idempotency key for the ordered request. Sync mode makes one request. Queue mode writes one encrypted job. Deploy compatible workers before sending batches and drain them before downgrading. A worker retries the original bytes with the original key, destination binding and ten-minute deadline. HTTP 202 covers the whole batch. A new call generates fresh IDs.</p>
+<h2 id="sampling-and-per-minute-limits">Sampling and per-minute limits</h2>
+<p>Collectors keep 100% of eligible events by default with no per-minute cap. Set either option independently for each collector. Use a whole percentage from 0 to 100 and an optional limit of 1 to 1,000,000 events per minute. For example, to keep roughly a quarter of eligible log writes and cap custom events at 120 per minute, configure the host as follows.</p>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_LOG_SAMPLE_PERCENT=25
+CORRELATEOPS_CUSTOM_PER_MINUTE=120
+CORRELATEOPS_LIMIT_CONNECTION=telemetry_limits
+</code></pre>
+<p>Use the prefixes <code>CORRELATEOPS_LOG</code>, <code>CORRELATEOPS_SLOW_REQUEST</code>, <code>CORRELATEOPS_SLOW_QUERY</code>, <code>CORRELATEOPS_HTTP_FAILURE</code>, <code>CORRELATEOPS_SLOW_HTTP</code>, <code>CORRELATEOPS_SLOW_JOB</code> and <code>CORRELATEOPS_CUSTOM</code> with <code>_SAMPLE_PERCENT</code> or <code>_PER_MINUTE</code>. For local storage, <code>CORRELATEOPS_EXCEPTION</code> and <code>CORRELATEOPS_FAILED_JOB</code> also accept these suffixes. Remote exceptions, remote failed jobs and diagnostics remain independent of sampling and limits. Log sampling applies to all eligible levels including error.</p>
+<p>Sampling alone needs no Redis connection. For per-minute limits, configure a dedicated Laravel Redis connection under <code>redis</code> in the host's <code>config/database.php</code>. For example, with PhpRedis and a host-managed Redis URL, add this entry.</p>
+<pre tabindex="0"><code class="language-php">'telemetry_limits' =&gt; [
+    'url' =&gt; env('TELEMETRY_REDIS_URL'),
+    'timeout' =&gt; 0.1,
+    'read_timeout' =&gt; 0.1,
+    'max_retries' =&gt; 0,
+],
+</code></pre>
+<p>Use a dedicated Redis database or key prefix per application environment. All producers sharing it share one budget per collector. Allow Redis Lua execution with GET, INCRBY and EXPIRE. Each admitted event consumes one slot. The first reservation starts a 60-second window. A batch receives one sampling decision and reserves its full count atomically. If fewer slots remain, the SDK drops the whole batch without consuming them. A batch larger than the cap will always be dropped.</p>
+<p>Admission runs in the producer before encoding and delivery. Keep Redis timeouts short even with queued delivery. Encoding and delivery failures consume reserved slots. Retries reuse the original admission. If Redis is unavailable, the limited collector skips delivery. Other collectors continue independently.</p>
+<p>Rebuild cached configuration and restart long-lived processes after changes. Run <code>php artisan correlateops:test</code> to validate settings and check local storage or send a remote diagnostic. Check Redis separately using a controlled limited event. To roll back, remove the per-minute and sample settings, refresh cached configuration and restart workers.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-investigation.html"><span>Previous</span>Investigate events</a><a href="php-collectors.html"><span>Next</span>Collectors</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#monitoring-modes">Monitoring modes</a><a href="#local-storage">Local storage</a><a href="#embedded-dashboard">Embedded dashboard</a><a href="#local-signals">Local Signals</a><a href="#local-alerts">Local Alerts</a><a href="#alert-notifications">Alert notifications</a><a href="#local-incidents">Local Incidents</a><a href="#incident-reviews">Incident reviews</a><a href="#remote-reporting">Remote reporting</a><a href="#reporting-behavior">Reporting behavior</a><a href="#custom-application-events">Custom application events</a><a href="#explicit-batches">Explicit batches</a><a href="#sampling-and-per-minute-limits">Sampling and per-minute limits</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Settings and workers for CorrelateOps on Laravel PHP v0.1.2. Local monitoring on the default database needs no CorrelateOps environment variables.">
+  <title>Settings and workers · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-settings.html" aria-current="page">Laravel PHP</a><a href="go-capture.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html" aria-current="page">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Settings and workers</h1>
+        <h2 id="configure-monitoring-in-the-dashboard">Configure monitoring in the dashboard</h2>
+<p>Local monitoring on the default database needs no CorrelateOps environment variables. These optional overrides work independently.</p>
+<ul>
+<li><code>CORRELATEOPS_ENABLED=false</code> pauses capture and leaves existing events available in the dashboard.</li>
+<li><code>CORRELATEOPS_DASHBOARD_ENABLED=false</code> removes dashboard routes and leaves capture running.</li>
+</ul>
+<p>Remove an override to restore its default. Refresh cached configuration and routes and restart long-lived workers after changes. Scheduled tasks have separate controls.</p>
+<p>For scheduled email alerts also set <code>CORRELATEOPS_SCHEDULE_SIGNALS=true</code> and <code>CORRELATEOPS_ALERT_EMAIL</code>. Configure the Laravel mailer, select Email on an enabled rule and run Laravel’s scheduler. Keep a custom service or connection if you already use it to identify your events.</p>
+<p>Local capture ignores older <code>CORRELATEOPS_CAPTURE_*</code>, <code>CORRELATEOPS_SLOW_*_MS</code>, <code>CORRELATEOPS_LOG_LEVEL</code> and <code>CORRELATEOPS_RETENTION_DAYS</code> entries. Remote collectors still use their environment settings. On a clean install, choose your local collectors in Settings. <a href="php-settings.html#keep-settings-across-releases">Import existing dashboard settings</a> when upgrading from a file-based release.</p>
+<p>Sign in as a dashboard administrator and open <strong>Settings</strong>. For example, switch on <strong>Slow queries</strong>, set the minimum duration to 250 ms and choose <strong>Save changes</strong>. Start a new request and open <strong>Slow queries</strong>. The report includes executions at or above 250 ms. <strong>Capture health</strong> shows the effective threshold. To receive alerts, create and enable a <a href="php-rules.html#manage-local-alerts">matching rule</a> and run the <a href="php-signals.html#schedule-detection">scheduler</a>.</p>
+<p>Use the same page for exceptions, failed jobs, outgoing HTTP failures, slow incoming requests, slow outgoing responses, slow jobs, logs, <a href="php-settings.html#queue-local-event-storage">event storage</a> and retention. Settings lists up to three names per collector from the first 100 enabled alert rules in this scope. Switching a collector off warns about dependent rules. The rules stay enabled and retained events remain available. Sampling and volume limits still apply. The master capture switch, dashboard access, connection, sampling, notification destinations and credentials stay in Laravel. Local settings never enable remote reporting.</p>
+<ul>
+<li>The local driver uses package defaults until you save. Explicit values in the host’s PHP configuration replace the corresponding defaults, including after <strong>Restore defaults</strong>. A save records all eight collector switches, the query source and failure detail choices, four thresholds, log level, storage mode, retention period and pruning choice together for this connection name, service and environment. <strong>Restore defaults</strong> returns this scope to the package defaults and turns off hourly pruning. Saving requires a fresh form. If another admin has saved first, review the new values and resubmit.</li>
+<li>Saved settings take effect at the next application boot, even with cached configuration. Restart queue workers and other long-lived Laravel processes. Rebuild configuration only when changing Laravel configuration or environment variables.</li>
+<li>Keep a fixed service, environment and monitoring connection name for each worker. Automatic capture pauses if a job changes this scope, and resumes when the worker returns to its starting scope. Synchronous custom events use the current scope. Queued custom events also pause on a scope change. For per-tenant database switching, configure a fixed monitoring connection.</li>
+</ul>
+<h2 id="keep-settings-across-releases">Keep settings across releases</h2>
+<p>Dashboard preferences live in <code>correlateops_settings</code> alongside events. Laravel’s default database works without any extra configuration. If you set <code>CORRELATEOPS_CONNECTION</code>, that connection stores both settings and events. Back up the database, including this table. Keep a file-backed SQLite database on persistent storage. Web, CLI, scheduler and workers must use the same database, prefix, service, environment and connection alias. No shared settings directory is needed after import.</p>
+<p><strong>Upgrading from file storage</strong></p>
+<ol>
+<li>Back up the old <code>storage/app/private/correlateops</code> directory, including its lock files. Stop old writers and leave the directory available to the installation process. Follow the <a href="php-storage.html#upgrade-local-storage">upgrade checks</a>.</li>
+<li>Run <code>php artisan correlateops:install --upgrade</code> once for each service, environment and connection alias. Use <a href="php-storage.html#install-capture-only">capture-only setup</a> for partial installations. A normal Laravel migration creates the table but does not import files. The installer checks the current scope, imports a valid snapshot only if a database record is absent and leaves the original files unchanged.</li>
+<li>Check <strong>Settings</strong> and <code>php artisan correlateops:doctor</code> against the previous choices and revision before removing the old mount. If both the old file and its lock are missing during the first upgrade, the scope can look new. If you expected saved settings, restore the files and rerun the installer <strong>before saving or resetting</strong>. A reset leaves a record, so repeating the upgrade cannot bring an old policy back.</li>
+<li>Restart long-running processes. Retain the old files privately with the previous build for rollback. Older releases read only those files and cannot see later database edits.</li>
+</ol>
+<p><strong>Keeping the same scope</strong></p>
+<p>A new service, environment or connection alias selects different settings. To rename an application, set <code>CORRELATEOPS_SERVICE</code> to the current <strong>Service</strong> before changing <code>APP_NAME</code>. To move databases, pause producers, drain pending work using the old configuration and keys, check pending notifications and transfer the settings table with the rest of the data. Refresh cached configuration when changing host configuration.</p>
+<p><strong>After saving</strong>, compare the short revision in <strong>Settings</strong> with <strong>Capture health → Setup checks</strong> and <code>php artisan correlateops:doctor</code>. The scheduler and dedicated queue worker report recent revisions through the shared cache. A sample covers one process. If revisions differ, check the database, scope and cached configuration, then restart long-running web, scheduler and queue processes.</p>
+<p><strong>If settings cannot be read</strong>, new processes pause automatic and custom capture. Already accepted jobs can drain to the same destination. Pruning stops, including <code>--all-scopes</code>. Check database permissions, migrations, scope and package version. If a previous file is incomplete or its lock indicates a missing save, restore the original pair and retry the upgrade. For a damaged database record, restore a compatible database backup. Restart processes after recovery.</p>
+<p><strong>Optional safeguard</strong> — After saving, set <code>'require_settings_file' =&gt; true</code> in the host’s <code>config/correlateops.php</code> and refresh any cached configuration to pause capture and pruning when this scope has no record. The original key name is retained for compatibility. It now checks the database row. <strong>Restore defaults</strong> leaves a valid row.</p>
+<h2 id="queue-local-event-storage">Queue local event storage</h2>
+<p><strong>Synchronous</strong> is the default, including for previously saved settings. It needs no worker. <strong>Queued</strong> sends sanitized events to a dedicated Laravel queue. A worker writes them to the same local Events table. Use it when you want to move event inserts to a background process. Laravel still prepares, encrypts and enqueues each job in the caller.</p>
+<ol>
+<li>Use the application's existing default <code>database</code> or <code>redis</code> queue connection. A new Laravel app can use <code>QUEUE_CONNECTION=database</code> with its standard <code>jobs</code> table. If the table is missing, check for a pending jobs migration first. Run <code>php artisan make:queue-table</code> only if no migration exists. Review pending migrations before running <code>php artisan migrate</code>. For Redis, verify the client and connection. Updating Laravel's default connection affects all application jobs.</li>
+<li>Keep the same Laravel encryption key, service, environment, monitoring database and connection alias on producers and workers. Reserve the queue name <code>correlateops</code> exclusively for this installation. Keep the application's default queue name separate and remove any queue forwarding between them. The connection needs <code>retry_after</code> of at least 30 seconds. Use Redis <code>block_for</code> of null or 1–60 seconds. Refresh cached configuration if Laravel settings changed.</li>
+<li>In <strong>Settings → Event storage</strong>, set <strong>Write events</strong> to <strong>Queued</strong> and save. This checks encryption and queue readability. Worker activity and write access are verified separately. Local mode needs no CorrelateOps queue environment variables. Leave the remote-only <code>CORRELATEOPS_DELIVERY</code> setting at its default.</li>
+<li>Restart existing long-running application processes. In a separate terminal, start a dedicated worker. Use a process supervisor to keep it running in production.</li>
+</ol>
+<pre tabindex="0"><code class="language-sh">php artisan queue:work --queue=correlateops
+</code></pre>
+<ol start="5">
+<li>Run <code>php artisan correlateops:test</code> to check storage and worker activity. In development, run <code>php artisan correlateops:test --event</code>. A queued result confirms enqueueing. Verify recent activity under <strong>Capture health → Event queue</strong> and open the printed Event ID after processing. Test events can match alert rules.</li>
+</ol>
+<p><strong>Operations and failure handling</strong></p>
+<ul>
+<li>Run <a href="php-signals.html#schedule-detection">Laravel’s scheduler</a> separately for Signals, alert evaluation, notifications and scheduled pruning. Only stored events are available to these processes. The Jobs page monitors application jobs independently of the event storage mode.</li>
+<li>Pending jobs include reserved and delayed work across the whole reserved queue. One job can contain a batch. Workers record polls and successful stores independently at most once per 30 seconds per worker. A heartbeat older than three minutes is stale. An idle worker started after the return to synchronous capture reports activity when it handles a package job. Last recorded storage can include a successful replay. Times are best effort for seven days. The counts for failed jobs, retries and enqueue failures use the application's day. One rejected batch counts as one enqueue failure. They can reset when the cache is cleared. All observations except depth need a shared persistent Laravel cache. A new queue or storage reference starts a fresh observation history.</li>
+<li>A database queue checks depth and enqueues jobs on a separate connection to protect application insert IDs. A database-backed cache also uses a separate connection for worker heartbeats. Allow one extra connection per distinct source database connection during a request or worker poll. CorrelateOps reuses it within that scope and disconnects it when Laravel clears the scope. For high throughput, consider an existing Redis queue. Set appropriate database and Redis timeouts. Enqueueing can fail when a connection is busy, during a host transaction or during a queue outage. Capture skips the event without changing the destination. A stopped worker leaves jobs waiting. Producers decline new jobs at a soft limit of 10,000 pending jobs. Concurrent producers can briefly exceed it.</li>
+<li>After updating the package, restart long-running workers so they load the new code. If PostgreSQL runs out of ordinary connections, check for idle sessions accumulating on a worker even when the queue is empty. Restart the affected worker gracefully and check that its connection count stays stable across several 30-second heartbeats. Verify recent activity with <code>php artisan correlateops:test</code>.</li>
+<li>Workers retry storage after 5, 30 and 120 seconds, with a ten-second timeout per attempt. Retries reuse the original event IDs, occurrence times and release. A committed batch can be replayed safely. Check Laravel's failed jobs and verify the destination before retrying a failure. Changed storage destinations and disabled capture fail pending jobs. A failed enqueue has no job to retry.</li>
+<li>A settings read failure pauses new capture. Already queued jobs can still drain with the original storage, keys and capture switch enabled. Setting <code>CORRELATEOPS_ENABLED=false</code> also stops accepted jobs from being stored.</li>
+<li>Keep old encryption keys available until the queue drains. Review application payload hooks and restrict access to queue and failed-job storage. Apply the host's queue retention policy separately from event pruning.</li>
+</ul>
+<h2 id="drain-the-local-queue">Drain the local queue</h2>
+<p>Before changing the storage database, application key, Redis prefix, queue connection or deployment topology, keep the old workers, keys and destinations available.</p>
+<ol>
+<li>Run <code>php artisan correlateops:doctor --queue</code> in the producer and worker environments while they still use the original configuration. Compare the short <strong>Queue</strong> and <strong>Storage</strong> references. They represent configured targets, including the service and environment for storage. They cannot verify keys, DNS, a shared filesystem or the contents of encrypted jobs. Check the actual host settings separately. Do not copy secrets into reports.</li>
+<li>Switch <strong>Settings → Event storage</strong> to <strong>Synchronous</strong> and restart long-lived producers. Keep capture enabled. Old workers can still store accepted jobs. Disabling capture would fail them.</li>
+<li>Select <strong>Inspect event queue</strong> in Settings or Capture health, or repeat <code>php artisan correlateops:doctor --queue --json</code>. In synchronous mode the explicit check requires a readable, empty queue. Check <code>checks.drain.status</code> for <code>ready</code>. A stale heartbeat with no work left does not require restarting a worker. While queued mode is selected, the command instead checks normal readiness, including worker activity.</li>
+<li>Confirm the pending count stays at zero after all producers have switched. Check failed jobs in Laravel and review rejections even if the queue is empty. A worker exiting with <code>--stop-when-empty</code> can leave delayed work behind. Keep workers running until all jobs are accounted for. Then stop the dedicated workers gracefully and make the configuration change. To resume, check the references and restart producers and workers together.</li>
+</ol>
+<p><strong>Isolate installations.</strong> The reserved name is always <code>correlateops</code>. Applications using the same jobs table or Redis queue prefix can reserve each other's work. Use separate jobs tables, database connections or Redis databases/prefixes for different installations. Isolate their cache namespaces too. Different application keys can prevent decryption. A worker that decrypts a job for a different storage destination fails it without writing the events. Neither check prevents the wrong worker from reserving a shared job.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-storage.html"><span>Previous</span>Database and schema</a><a href="php-dashboard.html"><span>Next</span>Dashboard access</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#configure-monitoring-in-the-dashboard">Configure monitoring in the dashboard</a><a href="#keep-settings-across-releases">Keep settings across releases</a><a href="#queue-local-event-storage">Queue local event storage</a><a href="#drain-the-local-queue">Drain the local queue</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

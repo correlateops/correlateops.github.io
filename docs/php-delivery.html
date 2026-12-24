@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Delivery and retries for CorrelateOps on Laravel PHP v0.1.2. This section covers remote delivery.">
+  <title>Delivery and retries · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-delivery.html" aria-current="page">Laravel PHP</a><a href="go-delivery.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html" aria-current="page">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Delivery and retries</h1>
+        <h2 id="optional-encrypted-database-queue">Optional encrypted database queue</h2>
+<p>This section covers remote delivery. For <a href="php-settings.html#queue-local-event-storage">local queued storage</a>, leave <code>CORRELATEOPS_DELIVERY</code> at its default and choose <strong>Queued</strong> in Settings.</p>
+<p>To move automatic and custom event delivery off the request path, provision a separate Laravel database connection named <code>telemetry</code> with a jobs table and short connection and lock timeouts. Reserve it for the SDK so writes stay outside application transactions. Add this entry under <code>connections</code> in the host's <code>config/queue.php</code> and keep your default queue unchanged.</p>
+<pre tabindex="0"><code class="language-php">'ops' =&gt; [
+    'driver' =&gt; 'database',
+    'connection' =&gt; 'telemetry',
+    'table' =&gt; 'jobs',
+    'queue' =&gt; 'correlateops',
+    'retry_after' =&gt; 60,
+    'after_commit' =&gt; false,
+],
+</code></pre>
+<p>Set these values on both the application and its dedicated worker.</p>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_DELIVERY=queue
+CORRELATEOPS_QUEUE_CONNECTION=ops
+CORRELATEOPS_QUEUE=correlateops
+</code></pre>
+<p>Rebuild cached configuration, restart long-lived processes and supervise a dedicated worker.</p>
+<pre tabindex="0"><code class="language-sh">php artisan queue:work ops --queue=correlateops --tries=4 --timeout=5
+</code></pre>
+<p>Keep the same Laravel encryption keys available to producers and workers until the queue drains. Review custom context and payload hooks for sensitive data outside the encrypted command. Restrict failed-job access and retention. Never share the reserved queue with host jobs or automatically replay failed deliveries.</p>
+<p><code>correlateops:test</code> checks settings and sends directly to the configured endpoint. Verify the table and worker separately with a controlled exception in staging. Monitor queue age and worker health. An unavailable queue can lose reports without an HTTP fallback. Each queued report expires ten minutes after capture, including time spent waiting for a worker. Workers discard reports when disabled, switched to sync or pointed to another endpoint or public credential ID. To drain outstanding work, switch producers to <code>sync</code> first and leave workers on the original queue configuration until empty.</p>
+<h3 id="queued-retries">Queued retries</h3>
+<p>The worker makes one request per reservation, with up to four attempts in total. Temporary connection failures, interrupted responses and HTTP 408, 429, 500, 502, 503 or 504 can trigger another attempt. The worker releases the job for 5, 30 or 120 seconds plus up to 20% random jitter. On 429 or 503, a longer <code>Retry-After</code> in seconds or GMT HTTP date takes precedence. A retry that would reach the deadline is dropped.</p>
+<p>Each attempt reuses the captured body and idempotency key. HTTP 202 completes delivery. Certificate failures, redirects, authorization failures, conflicts and other permanent errors end delivery. Synchronous reporting and <code>correlateops:test</code> make one request each.</p>
+<h2 id="optional-delivery-monitoring">Optional delivery monitoring</h2>
+<p>In local mode, <code>stored</code> counts successful inserts and <code>storage_unavailable</code> counts failed writes, including attempts skipped during transactions. A batch counts as one delivery.</p>
+<p>To count outcomes, set <code>CORRELATEOPS_METRICS_STORE</code> to a dedicated, non-default Laravel cache store. Use a separate Redis store with short timeouts for shared counters. A file store with its own writable path works for a single-host pilot. File increments can lose updates under concurrency. Leave the setting unset to avoid cache access.</p>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_METRICS_STORE=ops_metrics
+CORRELATEOPS_DIAGNOSTICS=true
+</code></pre>
+<p>Refresh the configuration cache and restart workers. Run <code>php artisan correlateops:stats</code> with the same store as your producers and workers. Totals combine every producer that shares the Redis database and key prefix or the same file cache directory. They group deliveries by outcome across services, environments and monitoring connections. Counts are best effort and reset on cache eviction. They cover automatic collectors and custom event delivery. Input rejected before admission and the plain connectivity check are excluded. The optional local test event follows normal custom event controls.</p>
+<ul>
+<li><code>queued</code>, <code>retry_scheduled</code> and <code>accepted</code> count successful queue writes, delayed releases and HTTP 202 acknowledgments. A batch counts once per delivery step. One occurrence can contribute to several counters.</li>
+<li><code>sampled_out</code>, <code>rate_limited</code>, <code>limit_unavailable</code> and <code>invalid_event</code> count individual events skipped by sampling, budget exhaustion, a Redis failure or an encoded size violation. Intentional drops do not produce diagnostic warnings.</li>
+<li><code>expired</code> includes delays that would reach the deadline. <code>exhausted</code> means the attempt limit was reached.</li>
+<li>Check configuration and deployments for <code>invalid_configuration</code> and <code>destination_changed</code>. Check credentials and ingestion validation for <code>rejected</code>.</li>
+<li>Check queue availability for <code>enqueue_unavailable</code>, encryption keys and failed jobs for <code>worker_failure</code>, and connectivity or TLS for <code>transport_failure</code>.</li>
+</ul>
+<p>Diagnostics default to off. When enabled with a metrics store, terminal failures write only a fixed outcome name to the PHP error log, at most once per outcome per minute while the rate-limit key is present. The SDK avoids the Laravel exception channel. Monitor worker heartbeat, queue depth and oldest pending age independently. Investigate pending reports before they reach ten minutes.</p>
+<h3 id="local-loss-alerts">Local loss alerts</h3>
+<p><a href="php-rules.html#configure-monitor-rules">Capture and storage rules</a> use separate private counters for each service, environment and monitoring connection name. Keep the name consistent across web processes, workers and detection. Leaving it unset uses Laravel’s default connection. Naming that same connection explicitly preserves the counter. Two aliases for the same database have separate counters. Hosts with identical names and scopes should use separate cache namespaces if they monitor different installations.</p>
+<p>Storage tracks <code>storage_unavailable</code>. Capture tracks other terminal losses such as <code>invalid_configuration</code> and <code>invalid_event</code>. Sampling, intentional rate limits and scheduled retries do not count as losses. Without a metrics store, the rules still check disabled capture, unavailable settings and overdue retention.</p>
+<p>When a queued write exhausts all four attempts, only the storage rule sees a loss. The same failure adds one <code>storage_unavailable</code> and one <code>worker_failure</code> to the aggregate totals. Worker health still shows the failed job. Other worker failures, such as a changed destination, count toward capture.</p>
+<p>Enabling a rule records its current count. An empty counter starts at zero. If the cache is unavailable at activation, the first usable reading establishes the baseline. Each observed increase starts a new monitoring window. With automatic recovery enabled, the next healthy check after a quiet window can resolve the alert.</p>
+<p>A cache outage or invalid reading preserves the previous count. A missing key resets the baseline to zero. Neither proves recovery from a known loss. <strong>Check incomplete</strong> can persist until a new loss is observed and the window passes. Verify the cache and event delivery independently before resolving an alert manually. A lower positive count starts a fresh quiet window for an open loss alert. After you resolve an alert, the counter must increase to trigger another loss alert. A reset that returns to the same count between checks is undetectable.</p>
+<p>When upgrading, update web processes, workers and detection together. Restart long-lived processes and run detection before resuming traffic. Older workers still contribute to aggregate totals, but their shared private counts cannot be assigned to a connection. New detectors ignore those keys. The first check against an empty key resets the baseline. Losses during a mixed deployment can go undetected. No cache flush or migration is required.</p>
+<h2 id="failed-queue-jobs">Failed queue jobs</h2>
+<p>With the SDK enabled, Laravel’s <code>JobFailed</code> event sends an <code>application.error</code> with <code>attributes.job_class</code> and a <code>job-v1:</code> fingerprint. Restart long-running workers after installation or configuration changes. The class comes from the loaded job class, with <code>unknown</code> for names the SDK cannot safely identify. Reports omit route context, display names, connection and queue names, job identifiers, arguments and serialized job data.</p>
+<p>The failure listener skips exceptions implementing <code>ShouldntReport</code>. It operates independently of exception-handler callbacks. Both hooks share one duplicate check per exception object. The first hook determines the context. A retry can still generate an ordinary exception report when Laravel reports a separate exception before terminal failure. The SDK never releases, deletes or retries your application jobs.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-privacy.html"><span>Previous</span>Data inventory</a><a href="php-remote.html"><span>Next</span>Remote reporting</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#optional-encrypted-database-queue">Optional encrypted database queue</a><a href="#queued-retries">Queued retries</a><a href="#optional-delivery-monitoring">Optional delivery monitoring</a><a href="#local-loss-alerts">Local loss alerts</a><a href="#failed-queue-jobs">Failed queue jobs</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

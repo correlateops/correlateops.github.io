@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Release notes for CorrelateOps on Laravel Go v0.1.1. No runtime changes, configuration changes or database migrations are required.">
+  <title>Release notes · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-releases.html">Laravel PHP</a><a href="go-releases.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html" aria-current="page">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Release notes</h1>
+        <h2 id="v011--2026-12-24">v0.1.1 — 2026-12-24</h2>
+<ul>
+<li>Added a dashboard screenshot showing separate alert rules for exceptions, slow queries and slow responses.</li>
+<li>Added a walkthrough for investigating a slow checkout and following an alert into an incident.</li>
+<li>Added release and compatibility badges and a link to CorrelateOps for Laravel PHP.</li>
+</ul>
+<p>No runtime changes, configuration changes or database migrations are required.</p>
+<h2 id="v010--2026-12-22">v0.1.0 — 2026-12-22</h2>
+<ul>
+<li>
+<p>Moved the Go implementation into internal packages. The public import, configuration fields, queue names, stored data and dashboard URLs stay the same. Configure the instance before registration and restart long-running processes after changing host options. This refactor needs no migration.</p>
+</li>
+<li>
+<p>Fixed the Rules page on dashboard-only hosts and kept package implementation frames out of exception details.</p>
+</li>
+<li>
+<p>Applied collector controls before request buffering and kept cancelled refreshes isolated. Protected queued storage against replay after retention cleanup.</p>
+</li>
+<li>
+<p>Added cooldown links, bounded recovery across missed heartbeat windows, administrator notification tests and a time limit for inline scheduler delivery. Explicit SMTP refusals and interrupted sends have distinct outcomes.</p>
+</li>
+<li>
+<p>Limited doctor's protected history search to one page, reported incomplete results and indexed pending events by type and time. See the <a href="go-upgrade.html">upgrade guide</a> for migrations 47 through 50.</p>
+</li>
+<li>
+<p>Protected fresh hosts with schema dumps during guided installation. Doctor now checks writer column types and capacities and identifies the incompatible field.</p>
+</li>
+<li>
+<p>Added guided installation, read-only JSON readiness checks, protection against foreign tables, and dashboard administrator password rotation.</p>
+</li>
+<li>
+<p>Bounded retention sweeps by scope and last visible event ID. Changing the retention period restarts the scan and pauses scheduled cleanup. Cleanup refuses unverified writer foreign keys.</p>
+</li>
+<li>
+<p>Added host-authorized collector limits, sampling and queued event storage. Existing installations retain host-controlled defaults unless explicitly configured.</p>
+</li>
+<li>
+<p>Added paged request and job timelines, incident evidence and reviews, optional frame locations, performance samples and rule creation from reports. Recovery receipts must fall after declaration and no later than resolution.</p>
+</li>
+<li>
+<p>Added per-rule timing and status conditions, custom events, missing heartbeats, capture and storage health monitors, severity, cooldown and optional quiet-time resolution.</p>
+</li>
+<li>
+<p>Added optional SMTP for Laravel Go, a configuration check, signed webhooks and independent Slack, Discord and Telegram notifications. The scheduler attempts delivery even after a detection error. Unclaimed notifications expire after 24 hours or are skipped on acknowledgment or resolution.</p>
+</li>
+<li>
+<p>External email now identifies the category and alert without including rule names. Local links return to the requested alert after sign-in. Review destinations, workers and administrator access before enabling delivery.</p>
+</li>
+<li>
+<p>Reduced contention between capture and detection on MySQL and MariaDB. The scheduled detection budget is configurable. Custom recording ignores recursive monitoring writes.</p>
+</li>
+<li>
+<p>Exception grouping now includes qualified type identity. Existing contributions keep their original group. A partially filled window can finish below threshold after the transition.</p>
+</li>
+</ul>
+<p>Review <a href="go-upgrade.html">migration and rollback steps</a> before upgrading.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-faq.html"><span>Previous</span>Common questions</a><a href="go-security.html"><span>Next</span>Security</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#v011--2026-12-24">v0.1.1 — 2026-12-24</a><a href="#v010--2026-12-22">v0.1.0 — 2026-12-22</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

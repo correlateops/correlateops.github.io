@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Webhooks for CorrelateOps on Laravel Go v0.1.1. Each rule can send an HTTPS request when it opens an alert.">
+  <title>Webhooks · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-notifications.html">Laravel PHP</a><a href="go-webhooks.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html" aria-current="page">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Webhooks</h1>
+        <p>Each rule can send an HTTPS request when it opens an alert. The dashboard keeps every alert, and email and webhook delivery run independently. Both notification channels start off. You can try the complete webhook workflow locally without an endpoint.</p>
+<h2 id="try-a-local-preview">Try a local preview</h2>
+<ol>
+<li>Use a host with a stable <code>APP_KEY</code>. Before registering the package, set <code>monitor.PreviewWebhook = true</code> in the same place you configure the other collectors. Rebuild and restart the web server, scheduler and any delivery workers.</li>
+<li>Open <strong>Setup</strong> or run <code>laravel correlateops:doctor</code>. Look for <strong>Webhook</strong> and <strong>Preview only</strong>. The checks never contact a receiver.</li>
+<li>Open <strong>Rules</strong>, create or edit a rule and choose <strong>Webhook preview on alert</strong> under <strong>Notifications → Webhook</strong>. Choose <strong>Save changes</strong> or <strong>Create rule</strong>. <strong>Preview matches</strong> only checks stored events.</li>
+<li>Generate enough new matching events to open an alert. After the next scheduled check, open <strong>Alerts</strong> and select that alert. <strong>Webhook preview only</strong> confirms a simulated delivery. No HTTP request leaves the application.</li>
+</ol>
+<p>Webhook preview affects only this channel. For offline testing, also keep email disabled or set <code>MAIL_MAILER=log</code>. The mailer setting alone cannot prevent a live webhook request.</p>
+<h2 id="signed-webhooks-compatible-with-laravel-php">Signed webhooks compatible with Laravel PHP</h2>
+<p>Set these host variables on the web process, scheduler and workers. Supply <code>CORRELATEOPS_ALERT_WEBHOOK_SECRET</code> privately with 32 to 512 random bytes shared with the receiver. Use a simple HTTPS path without a query string, fragments, escapes or credentials. Leave <code>monitor.AlertWebhook</code> empty and <code>monitor.PreviewWebhook</code> false for environment configuration.</p>
+<pre tabindex="0"><code class="language-dotenv">CORRELATEOPS_ALERT_WEBHOOK_ENABLED=true
+CORRELATEOPS_ALERT_WEBHOOK_URL=https://monitor.example.test/hooks/alerts
+</code></pre>
+<p>Alternatively set both <code>monitor.AlertWebhook</code> and <code>monitor.WebhookSecret</code> in the host. A short secret disables delivery. Changing the signing mode requires a new approval on the rule. Coordinate rotation of the shared secret with the receiver. A new valid secret signs retries to the approved URL.</p>
+<p>The signed JSON object contains <code>type</code> (always <code>alert.opened</code>), <code>alert_id</code>, <code>service</code>, <code>environment</code>, <code>severity</code>, <code>occurrences</code> and the UTC <code>opened_at</code> timestamp with microseconds. A Go alert ID has 32 hexadecimal characters. Accept it as an opaque reference. The <code>Idempotency-Key</code> contains that same ID.</p>
+<p>Check that <code>X-CorrelateOps-Timestamp</code> contains Unix seconds within five minutes of the receiver clock. Verify <code>X-CorrelateOps-Signature</code> with a constant-time comparison against <code>v1=</code> followed by the lowercase hexadecimal HMAC-SHA256 of the timestamp, a literal dot and the exact request body. Use the shared secret as the key. Keep the original body bytes until verification completes. Deduplicate authenticated alert IDs for at least 24 hours. Return a small 2xx response for accepted duplicates.</p>
+<h2 id="connect-a-receiver-using-the-original-go-format">Connect a receiver using the original Go format</h2>
+<p>Configure a single trusted endpoint in the application. Use the same configuration in web, scheduler and worker processes. Supply the actual URL through the host's protected configuration. The dashboard has no URL field.</p>
+<pre tabindex="0"><code class="language-go">monitor.AlertWebhook = &quot;https://hooks.example.test/correlateops&quot;
+monitor.PreviewWebhook = false
+</code></pre>
+<p>The endpoint must use HTTPS and be reachable directly. Use at most 2,048 bytes. Omit user information and fragments. The transport does not follow redirects, forward browser cookies or use a proxy from environment variables. Protect the endpoint and any secret in its path or query at the receiver, including in access logs. Leaving WebhookSecret unset on this explicit host configuration preserves the unsigned Go format. Use a receiver that can validate access separately.</p>
+<p>Restart with the new configuration and check <strong>Setup</strong>. Select <strong>Send webhook on alert</strong> for each intended rule, then save. <strong>Webhook off</strong> disables future requests for that rule. A rule change, pause or deletion affects future alerts. Existing alerts retain their opening decision. Acknowledging or resolving an alert before a worker claims it skips the pending request.</p>
+<p>The package stores a keyed fingerprint of the application scope, destination and preview setting. Changing the endpoint, preview mode or application key prevents a pending delivery from being redirected. <strong>Webhook destination changed</strong> means the worker stopped that delivery. Review the rule and confirm its current channel again for future alerts. No endpoint, request body, response body or transport error is saved to a monitoring table.</p>
+<h2 id="receive-and-deduplicate-requests">Receive and deduplicate requests</h2>
+<p>The receiver gets an HTTP POST with <code>Content-Type: application/json</code> and an <code>Idempotency-Key</code> equal to the public alert ID. Use the ID to ignore duplicates. Every attempt sends the same opening snapshot, even after later matches. A request for an alert that opened on three slow requests looks like this.</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;event&quot;: &quot;alert.opened&quot;,
+  &quot;alert_id&quot;: &quot;a36df68d7453b535a29c321ba32eb147&quot;,
+  &quot;kind&quot;: &quot;slow_request&quot;,
+  &quot;opening_count&quot;: 3,
+  &quot;threshold&quot;: 3,
+  &quot;window_minutes&quot;: 5,
+  &quot;opened_at&quot;: &quot;2026-12-20T14:12:07.452Z&quot;
+}
+</code></pre>
+<p>Use the public ID in <code>/correlateops/alerts/{alert_id}</code> on the originating host. Sign-in is required. The payload omits host URLs, user data, rule names, raw events and dashboard credentials. Use separate receiver paths if you need to distinguish environments.</p>
+<h2 id="test-notifications">Test notifications</h2>
+<p><strong>Setup → Test notifications</strong> offers an explicit one-off test. In both formats, identify this separate message by its <code>type</code> before parsing alert fields. A test contains just two fields.</p>
+<pre tabindex="0"><code class="language-json">{&quot;type&quot;:&quot;notification.test&quot;,&quot;test_id&quot;:&quot;a36df68d7453b535a29c321ba32eb147&quot;}
+</code></pre>
+<p>Use the test ID as the idempotency key and keep tests out of incident automation. Signed receivers must still verify the normal signature and timestamp before accepting the body. Return a 2xx response to confirm acceptance. The dashboard never retries this request. A local preview contacts no endpoint.</p>
+<h2 id="check-delivery-and-recover">Check delivery and recover</h2>
+<p>The host scheduler checks due alerts each minute even if detection fails. A webhook pass handles up to ten alerts within seven seconds on the scheduler or 20 seconds on a worker or direct command. Each request has a five-second timeout and a two-minute claim. Optional <a href="go-delivery.html">queued delivery</a> runs separate jobs for each channel. <code>laravel correlateops:signals</code> evaluates events only. <strong><code>laravel correlateops:deliver</code> can contact all live channels immediately.</strong></p>
+<p>Use <strong>Overview → Webhook delivery</strong> for the current counts. <strong>Due webhooks</strong>, <strong>Waiting or sending</strong> and <strong>Stopped</strong> lead to filtered alert lists. Open an alert for its last outcome and attempt count.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expired</td>
+<td>The 24-hour delivery window ended. Check worker availability.</td>
+</tr>
+<tr>
+<td>Pending or retry due</td>
+<td>Check the scheduler and any queue workers. A backlog appears above ten due attempts or after the oldest has waited three minutes.</td>
+</tr>
+<tr>
+<td>Sending</td>
+<td>A worker holds the delivery claim. Wait for its result.</td>
+</tr>
+<tr>
+<td>Sent</td>
+<td>The endpoint returned a 2xx response. Check downstream processing with the receiver.</td>
+</tr>
+<tr>
+<td>Retry scheduled</td>
+<td>HTTP 429 or 5xx, a DNS failure or a refused connection can schedule another attempt. The first retry is due after one minute and the second after five minutes.</td>
+</tr>
+<tr>
+<td>Failed</td>
+<td>A redirect, other rejected status or exhausted attempts stopped delivery. Check the endpoint and receiver logs.</td>
+</tr>
+<tr>
+<td>Delivery unconfirmed</td>
+<td>A transport interruption or expired claim left the outcome uncertain. Automatic retries stop. Check the receiver for the alert ID before taking further action.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="upgrade">Upgrade</h2>
+<p>Back up the database and stop older web servers, scheduler, workers and manual delivery processes. Review <code>laravel migrate:status</code>, run <code>laravel migrate</code> with the updated host and verify <code>laravel correlateops:doctor</code>. Migrations 35 and 36 add rule consent, alert delivery state and scoped indexes. Existing rules remain opted out. Earlier alerts acquire no webhook work. Start only upgraded processes.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-delivery.html"><span>Previous</span>Queue workers</a><a href="go-upgrade.html"><span>Next</span>Upgrades</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#try-a-local-preview">Try a local preview</a><a href="#signed-webhooks-compatible-with-laravel-php">Signed webhooks compatible with Laravel PHP</a><a href="#connect-a-receiver-using-the-original-go-format">Connect a receiver using the original Go format</a><a href="#receive-and-deduplicate-requests">Receive and deduplicate requests</a><a href="#test-notifications">Test notifications</a><a href="#check-delivery-and-recover">Check delivery and recover</a><a href="#upgrade">Upgrade</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

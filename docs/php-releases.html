@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Release notes for CorrelateOps on Laravel PHP v0.1.2. No database migrations, configuration changes or application code changes are required.">
+  <title>Release notes · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-releases.html" aria-current="page">Laravel PHP</a><a href="go-releases.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html" aria-current="page">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Release notes</h1>
+        <h2 id="v012--2026-12-24">v0.1.2 — 2026-12-24</h2>
+<h3 id="documentation">Documentation</h3>
+<ul>
+<li>Improved the README with clearer installation and onboarding instructions.</li>
+<li>Added a dashboard screenshot using sample monitoring data.</li>
+<li>Added a practical walkthrough for investigating slow HTTP requests and database queries.</li>
+<li>Added PHP, Laravel compatibility and Packagist version badges.</li>
+<li>Added a link to CorrelateOps for Laravel Go.</li>
+</ul>
+<h3 id="upgrade-notes">Upgrade notes</h3>
+<p>No database migrations, configuration changes or application code changes are required.</p>
+<h2 id="v011--2026-12-22">v0.1.1 — 2026-12-22</h2>
+<ul>
+<li>Dashboard preferences now live alongside events in the host database. <a href="php-settings.html#keep-settings-across-releases">Upgrade with the old private settings available</a> once for each service, environment and connection. The installer leaves existing files intact. After import, new releases can use a fresh storage directory.</li>
+<li>Local capture requires the Settings table. <a href="php-storage.html#install-capture-only">Partial installations</a> can use <code>php artisan correlateops:install --capture-only</code> to install or upgrade just Events and Settings. Remote reporting is unchanged.</li>
+</ul>
+<h2 id="v010--2026-12-19">v0.1.0 — 2026-12-19</h2>
+<p>The first release of CorrelateOps for Laravel brings monitoring and incident management into your Laravel application. Local monitoring uses your own database and needs no external account or service.</p>
+<ul>
+<li>Investigate exceptions, slow requests, database queries, outgoing HTTP calls and queue jobs in the <a href="php-investigation.html#reading-the-dashboard">dashboard</a>. Dashboard administrators sign in independently of application users.</li>
+<li>Follow a <a href="php-investigation.html#request-and-job-correlation">request or job timeline</a> to connect events, inspect evidence and see where a failure occurred.</li>
+<li><a href="php-rules.html#configure-monitor-rules">Configure rules</a> for the conditions you want to detect, choose notification channels and <a href="php-incidents.html#declare-and-investigate">manage incidents</a> through resolution and follow-up.</li>
+</ul>
+<p>Supports Laravel 12 on PHP 8.2+ and Laravel 13 on PHP 8.3+. See the <a href="php.html#installation">installation guide</a> and <a href="php-license.html">CorrelateOps Community License 1.0</a>.</p>
+<h3 id="upgrading-from-a-development-build">Upgrading from a development build</h3>
+<p>For an existing installation, read the <a href="php-upgrade.html">upgrade procedure</a> before changing the package. New installations can skip these steps.</p>
+<ul>
+<li>A full installation now has twelve migrations and seventeen tables. From the eight-migration baseline, apply the additions for evidence expiry and detection locks, detection failure markers, <a href="php-investigation.html#request-and-job-correlation">request and job correlation</a> and <a href="php-retention.html#catching-up-safely">retention progress</a>. Review execution index build time on large tables. Hosts with all eleven previous migrations need only the new scan table. Existing links and history stay in place.</li>
+<li>Retention now resumes beyond protected groups. Previews distinguish incomplete scans from empty backlogs. Storage alerts stay open on inconclusive checks. Overview reads live delivery totals and Capture health retains the per-channel explanation.</li>
+<li>Keep the private settings directory and lock files across deploys. Complete unversioned snapshots remain readable. The next explicit save uses a versioned format. Back up the old policy before saving if a rollback is possible. Invalid snapshots pause new capture and pruning.</li>
+<li>Sign in again after deployment. Dashboard sessions now verify the current password. Administrators can <a href="php-dashboard.html#enable-the-dashboard">rotate credentials</a> without replacing the account. Review previously entered sensitive text against the <a href="php-privacy.html">data inventory</a>.</li>
+<li>Rebuild configuration and route caches and restart long-lived processes. Review <a href="php-notifications.html#send-alert-notifications">notification destinations</a> and pending work before resuming the scheduler. Use <code>correlateops:doctor --queue</code> during a drain.</li>
+</ul>
+<h3 id="monitoring-and-operational-details">Monitoring and operational details</h3>
+<ul>
+<li>
+<p><a href="php-rules.html#create-a-rule-from-a-report">Create a rule from a report</a> now covers slow requests, slow queries, outgoing HTTP failures and slow responses, failed jobs and slow attempts. The editor previews the chosen scope and period. Notification channels start unchecked and activation stays separate. No migration or configuration changes are required.</p>
+</li>
+<li>
+<p><a href="php-investigation.html#inspect-events-and-evidence">Event details</a> keep the originating report or evidence, filters and page through timeline navigation, refresh and sign-in. A stale or unrelated link returns to Events. Incident forms identify the invalid field and keep screened entries for the failed action. Health rules now offer <strong>Off</strong> or <strong>On first healthy check</strong>. Existing rules need no edits, migration or configuration changes.</p>
+</li>
+<li>
+<p><a href="php-delivery.html#local-loss-alerts">Local loss alerts</a> isolate capture and storage counters by monitoring connection. A queued write that exhausts its retries triggers only the storage rule. Clearing the cache cannot confirm recovery. <code>correlateops:stats</code> keeps aggregate totals. Restart long-lived workers and run detection before resuming traffic so the new counters start from a known baseline.</p>
+</li>
+<li>
+<p><a href="php-setup.html#repair-dashboard-routes">Doctor and Capture health</a> now check every dashboard page and action. An incomplete route cache can fail a deployment check that previously passed. The report names the first affected package route and explains how to refresh the cache. Incomplete Settings routes block stale forms before any changes are saved. No new configuration or migration is needed.</p>
+</li>
+<li>
+<p><a href="php-setup.html#verify-your-first-alert">Verify a first alert</a> from the setup checklist. A dashboard-only example opens in the existing form. Administrators explicitly create and enable it, then use a fresh test Event ID to check alert evidence. No new configuration, migrations or automatic delivery.</p>
+</li>
+<li>
+<p>An invalid enabled <a href="php-notifications.html#repair-a-missed-webhook">signed webhook</a> now leaves repeated exception Alerts and their evidence available. Detection reports a partial run and records each missed opening as failed. Repair applies to future openings only. Pending messages still require the original destination. No migration or configuration change is needed.</p>
+</li>
+<li>
+<p><a href="php-rules.html#check-a-missing-heartbeat">Missing-event rules</a> and <a href="php-incidents.html#declare-and-investigate">incident recovery</a> ignore invalid dates and times ahead of the current UTC second. Linked evidence remains readable with <strong>Time unavailable</strong>. No migration or configuration change is needed.</p>
+</li>
+<li>
+<p><a href="php-investigation.html#reading-the-dashboard">Exceptions</a> groups the latest 1,000 exception occurrences in the selected period. A burst of queries, requests or logs can no longer hide a group on this page. Overview still uses the latest 1,000 events across all collectors. No migration or configuration change is needed.</p>
+</li>
+<li>
+<p><a href="php-rules.html#edit-a-monitor-safely">Editing a monitor</a> preserves pending events, counts and cooldown when the settings are unchanged. The dashboard asks before restarting an enabled monitor and returns to the rule after saving or toggling it. Earlier alerts keep their evidence and need manual resolution. No migration or configuration change is required.</p>
+</li>
+<li>
+<p><a href="php-investigation.html#investigate-a-failure">Failure details</a> show the exception, job class and recorded stack trace from the Event ID. Local admins can enable command names and file locations for future events. Upgrade every reader first and <a href="php-upgrade.html#failure-detail-compatibility">turn off the option before rollback</a>. No migration, new environment variable or fingerprint change is involved.</p>
+</li>
+<li>
+<p><a href="php-incidents.html#find-incident-follow-ups">Incidents → Follow-ups</a> lists work handed off at closure and links back to each review. It uses existing review storage. No new configuration is needed.</p>
+</li>
+<li>
+<p><a href="php-investigation.html#investigate-slow-queries">Slow queries</a> can show the application filename and line, group recurring locations and link them to individual events. Local administrators opt in after upgrading all readers. <a href="php-upgrade.html#query-source-compatibility">Turn this option off before rollback</a>. SQL, bindings and directory names stay out of query events.</p>
+</li>
+<li>
+<p>The local driver, dashboard and capture stay enabled by default. Local settings still start with exceptions and failed jobs, synchronous storage and seven days of retention. Automatic pruning, signal scheduling, optional collectors, mail and remote delivery require configuration. No new environment variable is required.</p>
+</li>
+<li>
+<p>Concurrent password rehashes respect CLI password changes. A paused producer can still drain previously accepted jobs while capture remains enabled. Evidence pages reflect the number of retained rows, with cumulative signal counts preserved on late arrivals.</p>
+</li>
+<li>
+<p>The storage preview and pruner share evidence protection. Monitor evaluation revisits late commits in bounded batches. Invalid stored rules are isolated. Review partial detector results and use <a href="php-signals.html#recover-from-partial-detection">targeted recovery</a> after fixing the cause.</p>
+</li>
+<li>
+<p>New local events can share a request or job attempt timeline. Older events stay unlinked. Encrypted local storage keeps the producer's execution ID when both ends run this version. Host job payloads, notifications and remote event formats are unchanged.</p>
+</li>
+<li>
+<p>Investigation keeps list filters through sign-in, offers exact Event ID lookup and paginates evidence. Charts have interval tables. Settings shows recent management actions on a best-effort basis.</p>
+</li>
+<li>
+<p>Rule guidance and overview links now use shared collector definitions. Batched evidence linking reduces statements while retaining original counts. Publication checks tolerate LF and CRLF copies of an otherwise identical migration.</p>
+</li>
+<li>
+<p>Host applications resolve dependencies using their own lockfile. The Composer name, namespace, discovery provider, stored kind names and queue class names remain unchanged.</p>
+</li>
+</ul>
+<p>For installation see <a href="php.html">the quick start</a>. For offboarding see <a href="php-removal.html">disablement and removal</a>.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-faq.html"><span>Previous</span>Common questions</a><a href="php-security.html"><span>Next</span>Security</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#v012--2026-12-24">v0.1.2 — 2026-12-24</a><a href="#documentation">Documentation</a><a href="#upgrade-notes">Upgrade notes</a><a href="#v011--2026-12-22">v0.1.1 — 2026-12-22</a><a href="#v010--2026-12-19">v0.1.0 — 2026-12-19</a><a href="#upgrading-from-a-development-build">Upgrading from a development build</a><a href="#monitoring-and-operational-details">Monitoring and operational details</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

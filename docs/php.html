@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Quick start for CorrelateOps on Laravel PHP v0.1.2. Self-hosted monitoring and incident management for Laravel.">
+  <title>Quick start · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php.html" aria-current="page">Laravel PHP</a><a href="go.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html" aria-current="page">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Quick start</h1>
+        <p><strong>Self-hosted monitoring and incident management for Laravel.</strong> Follow a slow checkout from the HTTP request to its database queries, group recurring exceptions and track the fix in one dashboard. CorrelateOps runs inside your application and stores events in your database.</p>
+<h2 id="installation">Installation</h2>
+<p>Use Laravel 12 with PHP 8.2+ or Laravel 13 with PHP 8.3+. Start with an application key, persistent sessions and cache, and a writable <a href="php-setup.html#store-events-locally">database</a>. Run these commands from the Laravel application directory.</p>
+<pre tabindex="0"><code class="language-sh">composer require correlateops/laravel-php
+php artisan correlateops:install
+php artisan correlateops:doctor
+</code></pre>
+<p>Confirm the migrations and create a dashboard administrator. This account is independent of your application users. <strong>Local monitoring needs no CorrelateOps account, server or environment variables.</strong></p>
+<p>Sign in at <code>/correlateops</code> or the displayed path. Check the service (from <code>APP_NAME</code>) and environment in <strong>Overview</strong>. Capture starts with reportable exceptions and failed jobs. Open <strong>Settings</strong> to choose other collectors, thresholds and retention. Use <strong>Capture health</strong> to revisit setup or investigate a failed check.</p>
+<figure><a href="overview.png" aria-label="View full size. Two checkout incidents and a day of monitoring activity in the PHP dashboard."><img src="overview.png" alt="Two checkout incidents and a day of monitoring activity in the PHP dashboard." loading="lazy" width="2700" height="2020"></a><figcaption>Sample data. Select the image to see the full dashboard.</figcaption></figure><h2 id="investigate-a-slow-checkout">Investigate a slow checkout</h2>
+<ol>
+<li><strong>Find the route.</strong> Enable <strong>Slow requests</strong> and <strong>Slow queries</strong> in Settings. Use <a href="php-investigation.html#investigate-slow-http-requests">Slow HTTP requests</a> to compare response times by method and route.</li>
+<li><strong>Follow one request.</strong> Open a captured request’s Event ID and choose <a href="php-investigation.html#request-and-job-correlation">Request timeline</a>. Compare its queries, outgoing calls and other captured events. Use <strong>Job attempt timeline</strong> for work in a queue.</li>
+<li><strong>Catch a repeat.</strong> <a href="php-rules.html#create-a-rule-from-a-report">Create a rule from the report</a>. Set a threshold and time window. Start with a dashboard alert, then add <a href="php-notifications.html#send-alert-notifications">email, webhooks or chat</a> if needed.</li>
+<li><strong>Coordinate the response.</strong> <a href="php-incidents.html#manage-local-incidents">Declare an incident</a>, assign an owner and review the evidence before closing it.</li>
+</ol>
+<p>To find recurring database work, enable <strong>Record query sources</strong> under <strong>Slow queries</strong>. <a href="php-investigation.html#investigate-slow-queries">Frequent sources</a> compares executions by application filename and line. Capture omits SQL, bindings and directories.</p>
+<h2 id="confirm-your-first-event">Confirm your first event</h2>
+<p>In development, run <code>php artisan correlateops:test --event</code>. This creates a real <code>correlateops.test</code> event and can match alert rules. Open the printed dashboard link to inspect that exact Event ID. If you enabled <a href="php-settings.html#queue-local-event-storage">queued storage</a>, wait for the dedicated worker to store it. For a read-only check, use <a href="php-setup.html#check-setup">the doctor command</a>.</p>
+<p>Open <strong>Events</strong> and select an exception or failed job’s <strong>Event ID</strong> to see its stack trace. For future Artisan command names and file locations, enable <a href="php-investigation.html#investigate-a-failure">Record failure details</a> in Settings.</p>
+<h2 id="verify-your-first-alert">Verify your first alert</h2>
+<p>Use a disposable local installation with no notification destinations or other rules. This exercise stores a real event. Other rules can match it, and scheduled detection also runs the sender.</p>
+<ol>
+<li>Open <strong>Overview → Verify your first alert</strong>. If the checklist is hidden, choose <strong>Capture health → Show setup checklist</strong>.</li>
+<li>If using queued storage, drain earlier tests first. Select <strong>Open example rule</strong>. It matches one <code>correlateops.test</code> event in five minutes. Leave every notification channel unchecked, select <strong>Create rule</strong>, then <strong>Enable</strong>.</li>
+<li>Run <code>php artisan correlateops:test --event</code> <strong>after enabling</strong>. Save the new Event ID. If queued, wait for the worker to store it.</li>
+<li>Run <code>php artisan correlateops:signals</code> once or wait for scheduled detection. Open the printed event link, then follow <strong>Related evidence</strong> to <strong>First alert</strong>. Compare the ID under <strong>Alert evidence</strong> with the receipt.</li>
+<li>Resolve the alert, then disable or delete the example rule.</li>
+</ol>
+<p>If the event or alert is missing, <a href="php-setup.html#verify-your-first-alert">check the last completed step</a>.</p>
+<h2 id="before-production">Before production</h2>
+<ul>
+<li>Review <a href="php-setup.html#store-events-locally">database support and separate connections</a>. Back up existing installations and <a href="php-storage.html#upgrade-local-storage">preview upgrades</a> before applying them.</li>
+<li>Protect <a href="php-dashboard.html#enable-the-dashboard">dashboard access</a> and <a href="php-settings.html#keep-settings-across-releases">back up dashboard settings</a> with the application database or the monitoring connection you selected. Rebuild any configuration and route caches. Restart long-running processes after changes.</li>
+<li>Run <code>php artisan correlateops:doctor --json</code> on the deployed configuration. Check any required failures and review optional actions.</li>
+<li><a href="php-signals.html#schedule-detection">Run the scheduler</a> for automatic detection and delivery. Review <a href="php-rules.html#configure-monitor-rules">alert rules</a> and <a href="php-notifications.html#send-alert-notifications">notification destinations</a> before enabling real messages. If a rule stays quiet, <a href="php-rules.html#investigate-a-missing-alert">trace the stored events, filter results, windows and delivery attempts</a>.</li>
+<li><strong>The default seven-day retention policy requires pruning to run.</strong> <a href="php-retention.html#retention-and-failure-behavior">Preview pruning</a> and enable it in Settings or schedule the command yourself.</li>
+</ul>
+<h2 id="guides">Guides</h2>
+<ul>
+<li><a href="php-releases.html">Release notes</a>, <a href="php-upgrade.html">upgrades and rollback</a> and <a href="php-removal.html">disablement and removal</a></li>
+<li><a href="php-setup.html#guided-installation">Installation, unattended setup and troubleshooting</a></li>
+<li><a href="php-investigation.html#reading-the-dashboard">Dashboard, event investigation and incident response</a></li>
+<li><a href="php-rules.html#create-a-rule-from-a-report">Create an alert rule from a request, query, outgoing HTTP or job report</a></li>
+<li><a href="php-capture.html">Collectors, custom events, sampling and remote reporting</a></li>
+<li><a href="php-security.html">Report a vulnerability privately</a> or <a href="php-feedback.html">share feedback</a></li>
+</ul>
+<h2 id="license">License</h2>
+<p>The <a href="php-license.html">CorrelateOps Community License 1.0</a> allows free use in personal and commercial applications, including paid client work. It restricts standalone resale, redistribution and offering CorrelateOps itself as a hosted monitoring service. See the license for full terms.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-setup.html"><span>Next</span>Installation options</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#installation">Installation</a><a href="#investigate-a-slow-checkout">Investigate a slow checkout</a><a href="#confirm-your-first-event">Confirm your first event</a><a href="#verify-your-first-alert">Verify your first alert</a><a href="#before-production">Before production</a><a href="#guides">Guides</a><a href="#license">License</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

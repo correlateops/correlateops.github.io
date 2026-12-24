@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Dashboard access for CorrelateOps on Laravel PHP v0.1.2. The dashboard has its own admin accounts and a dedicated Laravel session guard named correlateops.">
+  <title>Dashboard access · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-dashboard.html" aria-current="page">Laravel PHP</a><a href="go.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html" aria-current="page">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Dashboard access</h1>
+        <h2 id="enable-the-dashboard">Enable the dashboard</h2>
+<p>The dashboard has its own admin accounts and a dedicated Laravel session guard named <code>correlateops</code>. Every dashboard admin can see <strong>all</strong> monitoring data for the configured service and application environment. This dashboard has no tenant isolation. Only give access to trusted application-wide operators.</p>
+<p><strong>Upgrading from Gate-based access</strong> — The package no longer checks <code>viewCorrelateOps</code>. Existing app logins do not grant dashboard access. On the <a href="php-storage.html#local-database-schema">current local schema</a>, publish the separate admin migration and create an admin for each operator.</p>
+<p>The dashboard uses <code>/correlateops</code> by default. If the host already uses this path, set <code>CORRELATEOPS_DASHBOARD_PATH=internal/ops</code> or choose another unused path. Remove any <code>CORRELATEOPS_DASHBOARD_ENABLED=false</code> override when adding the dashboard to a storage-only installation.</p>
+<p>For manual setup after installing the Events and Settings tables, run these commands from the Laravel application. Skip them if you used the guided installer. For a separate database, <a href="php-setup.html#separate-monitoring-database">change both the connection and the migration path</a>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan config:clear
+php artisan route:clear
+php artisan vendor:publish --tag=correlateops-dashboard-migrations
+php artisan migrate --path=database/migrations/2026_12_15_000001_create_correlateops_dashboard_admins_table.php
+php artisan correlateops:admin
+</code></pre>
+<p>Enter the admin email and confirm the hidden password. Use at least 12 characters and at most 72 bytes. The command stores a normalized email and a Laravel password hash in <code>correlateops_dashboard_admins</code>. Duplicate emails are rejected. The package neither creates nor queries app user accounts. Rolling back this migration deletes dashboard admins.</p>
+<p>If your deployment caches configuration and routes, run <code>php artisan config:cache</code> then <code>php artisan route:cache</code>. Restart long-lived processes. Visit <code>/correlateops</code> to reach <code>/correlateops/login</code>. A successful sign-in returns you to the dashboard section you requested, including supported filters, detail links and page numbers. For example, a link to page two of a rule’s resolved alerts keeps both filters. Opening Alerts without a status shows <strong>All</strong>. The sign-out button ends dashboard access and preserves the app login. Both guards use Laravel's underlying session, so clearing the entire session in the host also signs out the dashboard.</p>
+<p>To reset a forgotten password or replace a compromised one, use the same hidden password and confirmation prompts. The account keeps its ID, incident ownership and review history. Passwords never belong on the command line.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:admin operator@example.com --rotate-password
+</code></pre>
+<p>Existing dashboard sessions for this account must sign in again on their next request. Sessions created before this check was installed also require a fresh sign-in. An application login remains valid and cannot authorize dashboard requests.</p>
+<p>To withdraw access, run the following command and confirm. Revocation takes effect on the next dashboard request. Another admin can take over affected incidents. Revoking the last admin displays a warning and leaves the CLI available to create a replacement.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:admin operator@example.com --revoke
+</code></pre>
+<p>All dashboard admins who share the same admin table have equal access to the configured scope on each host. Separate the admin stores when applications require distinct access. Restrict command-line access to trusted operators.</p>
+<p><strong>Settings → Recent changes</strong> shows successful account, rule and settings changes and detected edit conflicts. It lists up to 20 entries from the last seven days in the current service, environment and storage configuration. It records an action, time, outcome, dashboard admin ID or CLI, and an affected account ID or rule UUID where applicable. A CLI action appears in the scope where it ran, even when the account applies to other hosts. Use a shared Laravel cache with locks for multi-host visibility. Eviction, unsupported stores, lock contention, clock differences and cache outages can leave gaps. Use a separate audit trail for compliance.</p>
+<p>The package uses Laravel's <code>web</code> middleware, CSRF protection and rate limiter. Configure working sessions and a persistent cache. Reserve the guard and provider name <code>correlateops</code> for the package. Host listeners for Laravel authentication events should check the guard before assuming the user is an app user. The sign-in page and its stylesheet are public. Dashboard data and scripts require a dashboard session. No host frontend build is required.</p>
+<ul>
+<li><strong>404</strong> can indicate stale routes, a disabled dashboard, remote delivery mode or an invalid path. Use letters, digits, hyphens and underscores separated by single slashes, up to 120 characters, for example <code>internal/ops</code>.</li>
+<li><strong>419</strong> can indicate an expired session. Reload the sign-in page and check the session configuration.</li>
+<li><strong>429</strong> follows five failed sign-ins from one IP within a minute. Wait for the retry interval.</li>
+<li><strong>503</strong> indicates a configuration or storage problem. Check the guard name, connection, migrations and cache.</li>
+</ul>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-settings.html"><span>Previous</span>Settings and workers</a><a href="php-investigation.html"><span>Next</span>Investigate events</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#enable-the-dashboard">Enable the dashboard</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

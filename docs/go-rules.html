@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Alerts and incidents for CorrelateOps on Laravel Go v0.1.1. Use Rules at /correlateops/rules to decide which events deserve attention.">
+  <title>Alerts and incidents · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-rules.html">Laravel PHP</a><a href="go-rules.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html" aria-current="page">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Alerts and incidents</h1>
+        <p>Use <strong>Rules</strong> at <code>/correlateops/rules</code> to decide which events deserve attention. A rule belongs to one application name and environment. Use the same settings for the dashboard, scheduler and workers. Check <strong>Setup</strong> or run <code>laravel correlateops:doctor</code> before testing.</p>
+<h2 id="open-a-first-alert-with-a-named-custom-event">Open a first alert with a named custom event</h2>
+<p>Use a development installation with the custom collector enabled. For a dashboard-only exercise, leave every external channel off and check that other active rules will not notify anyone for this event.</p>
+<ol>
+<li>
+<p>Choose <strong>Rules → New rule</strong>. Name the rule <strong>First alert</strong>.</p>
+</li>
+<li>
+<p>Select <strong>Custom events</strong>, <strong>All together</strong>, <strong>1</strong> minimum occurrence and a <strong>5</strong> minute window. Enter <code>correlateops.test</code> as the <strong>Custom event name</strong>. Leave the other filters blank and cooldown and auto-resolution off.</p>
+</li>
+<li>
+<p>Choose <strong>Preview matches</strong> to check the filter. Zero matches is normal in an empty installation. Choose <strong>Create rule</strong> before recording the event. New rules start with future arrivals.</p>
+</li>
+<li>
+<p>In the application directory, run the two commands below in order. With queued capture, let the storage worker persist the event before running detection.</p>
+<pre tabindex="0"><code class="language-sh">laravel correlateops:test
+laravel correlateops:signals
+</code></pre>
+</li>
+<li>
+<p>Open <strong>Alerts → First alert</strong>. The retained evidence should include the public event ID printed by the first command. More matching events in the same window add evidence to the same group. Choose <strong>Resolve alert</strong> when finished, then pause or delete the example rule.</p>
+</li>
+</ol>
+<p>The signals command evaluates up to 100 pending events and performs monitor checks. It does not send notifications. If the command reports a backlog, run it again. A running scheduler can also process events and send due notifications. If no alert appears, confirm that the receipt is visible in <strong>Events</strong>, was stored after rule creation, and has the exact name above.</p>
+<p>To try the same scenario with a local email preview, configure a synthetic recipient and the log mailer on the web server and scheduler. Check <strong>Setup → Test notifications → Preview Email</strong>. Edit the example rule, select <strong>Email preview on alert</strong>, save and resume it if paused. Record a fresh test event, then let the scheduler evaluate and process it. Open the new alert to inspect the preview. Keep live destinations disabled during this exercise.</p>
+<h2 id="size-scheduled-detection-for-incoming-traffic">Size scheduled detection for incoming traffic</h2>
+<p>The scheduler runs once a minute and normally checks up to five batches of 100 events. Set <code>monitor.DetectionBatches = 6</code> on your package before registration to allow up to 600 events per run. Values below one use the default. Values above 20 are capped at 20. Restart the scheduler and web processes with the same configuration. Manual <code>laravel correlateops:signals</code> runs still check one batch.</p>
+<p>All batches share a 20-second detection deadline. Each batch commits separately and releases the application lock between batches. A later failure leaves committed evidence intact. Watch <strong>Overview → Detection health</strong> for the pending count and oldest pending event. An oldest event at least three minutes old or a pending count above one scheduled run's capacity signals a backlog. <strong>Setup → Scheduled detection</strong> shows the effective limit. The <code>laravel correlateops:doctor --json</code> checks include <code>detection_batches</code> and <code>detection_capacity</code>.</p>
+<p>For example, 510 arrivals per minute exceed the default capacity by ten per minute. Six batches allow up to 90 extra events per minute for catch-up, provided they finish within the deadline. Measure actual pending age, storage growth, dropped events and database latency under representative load. If the oldest work keeps aging, investigate slow writes and collection volume before raising the limit again.</p>
+<h2 id="choose-a-trigger">Choose a trigger</h2>
+<p>The starter rule groups exceptions by source and opens an alert at three matches in 15 minutes. A scope can contain up to 12 rules, including paused rules. Choose <strong>All together</strong> for one count per window or <strong>Per source</strong> for independent counts by fingerprint. An event can count toward more than one rule.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Available filters and examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exception</td>
+<td>Registered route, HTTP method, exact stored Go error type such as <code>orders.Timeout</code>, or its 64-character fingerprint. A fingerprint distinguishes sources that share a displayed type name.</td>
+</tr>
+<tr>
+<td>Slow request</td>
+<td>Method, route, duration and HTTP status. For a server error lasting over 1.5 seconds, enter <code>1500</code> and <code>5xx</code>.</td>
+</tr>
+<tr>
+<td>Slow query</td>
+<td>Method, route, exact driver name such as <code>postgres</code>, and duration.</td>
+</tr>
+<tr>
+<td>Slow or failed outgoing HTTP</td>
+<td>Configured destination, method, duration and status. Use an exact code such as <code>503</code>, a class such as <code>5xx</code>, or <code>connection</code> for connection failures and timeouts.</td>
+</tr>
+<tr>
+<td>Slow job</td>
+<td>Exact registered job name, duration and stored outcome, for example <code>retrying</code> or <code>failed</code>.</td>
+</tr>
+<tr>
+<td>Failed job</td>
+<td>Exact registered job name. This category counts permanent failures.</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>Configured category and minimum level. A warning filter includes errors.</td>
+</tr>
+<tr>
+<td>Custom event</td>
+<td>Exact constant name, for example <code>checkout.completed</code>. A blank name matches all custom events.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A route can be an exact registered template such as <code>/orders/{order}</code> or a prefix ending in <code>*</code>. For example, choose method <code>QUERY</code> and route <code>orders/*</code> to match registered order routes that use that method. Omit hostnames, raw IDs and query strings. <strong>Longer than</strong> compares stored microseconds strictly against the entered milliseconds. A 150 ms filter excludes 150 ms exactly. A collector configured to start at 500 ms cannot supply faster events to that rule. The editor warns about gaps it can detect in the local process. Check other workers separately.</p>
+<p>Choose <strong>Preview matches</strong> to inspect up to 1,000 retained events of the chosen type over one hour, 24 hours or seven days. The result counts qualifying windows before cooldown and shows up to five recent examples. Sampling and retention can leave gaps. Preview leaves saved rules, evidence and delivery untouched.</p>
+<h2 id="control-alert-frequency-and-recovery">Control alert frequency and recovery</h2>
+<ul>
+<li><strong>Windows</strong> span 1–1,440 whole minutes and align to the Unix epoch in UTC. The event timestamp determines its window, even when storage is delayed. Each group can open one alert when its count reaches the threshold of 1–1,000 occurrences.</li>
+<li><strong>Severity</strong> can be low, medium, high or critical. Automatic severity shows medium below ten occurrences and high at ten or more. An incident has its own severity. A rule edit leaves previously opened alerts on their original version.</li>
+<li><strong>Cooldown</strong> suppresses new openings across windows for the selected number of minutes after an opening in the same group. Detection keeps counting matches. In <strong>Signals</strong> and <strong>Rules → History</strong>, <strong>Suppressed by cooldown</strong> identifies affected windows. <strong>View earlier alert</strong> opens the alert that started the cooldown when its link is available. The next eligible match can open a suppressed window once cooldown ends.</li>
+<li><strong>Auto-resolve</strong> waits for the specified quiet interval after both the alert opening and the latest occurrence across windows, including suppressed matches. <strong>Per source</strong> tracks each source separately. <strong>All together</strong> uses the latest match anywhere in that rule version. A late arrival with an older timestamp cannot shorten the interval. Detection waits for the pending backlog to clear before checking quiet alerts. Incidents always require an administrator to finish the response.</li>
+<li>Both intervals accept 0–10,080 whole minutes. Zero disables the behavior. Pausing, resuming or editing a rule changes its version. New versions count only arrivals stored above their activation boundary. Existing alerts retain their evidence and delivery decisions.</li>
+</ul>
+<p>Each alert appears on the dashboard. For external delivery, configure destinations in the host and opt in per rule. Review a changed destination before approving it again. Acknowledging an alert, declaring an incident or resolving an alert skips unclaimed notifications. A message already sending may arrive. Check provider records before acting on an unconfirmed delivery.</p>
+<p>Outgoing email identifies the rule by its category. The signed-in preview can also show the rule name. Choose application and environment names that recipients may see. Both appear in email, with recognized credentials replaced by <code>[removed]</code>. An invalid alert ID, unknown category or opening count below one stops delivery before the mailer is called.</p>
+<h2 id="detect-missing-activity-and-monitoring-problems">Detect missing activity and monitoring problems</h2>
+<p>Select <strong>All together</strong> and one minimum occurrence for these checks. A failing check records one observation per rule version and window. A positive auto-resolve value starts recovery on the first confirmed healthy check.</p>
+<p>Each detection pass examines up to 100 observation windows across these recoveries. For example, 201 missed heartbeat windows need three passes if no other checks are recovering. Keep the scheduler running or repeat <code>laravel correlateops:signals</code>. Each pass resumes from the saved position, even after a rule edit, pause or deletion. A new failure after the healthy check stays outside the earlier recovery. Incidents remain open for manual review.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What triggers an alert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Missing custom event</td>
+<td>No matching receipt within the interval. Enter an exact name such as <code>backup.done</code>. The first check waits one full interval after activation. Preview shows past heartbeat activity.</td>
+</tr>
+<tr>
+<td>Capture health</td>
+<td>A stored report of dropped events during the interval. A process can publish a loss report once storage recovers. A process that exits before reporting may leave no receipt.</td>
+</tr>
+<tr>
+<td>Storage health</td>
+<td>A bounded retention scan finds expired events eligible for cleanup. A complete clean sweep confirms recovery. The check leaves the cleanup cursor and events intact.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <strong>Setup</strong> to inspect collection, sampling and retention settings. A paused or sampled custom collector can make a healthy process look silent. An unavailable scheduler or database can also delay detection.</p>
+<h2 id="respond-to-an-incident">Respond to an incident</h2>
+<ol>
+<li>Open the alert and review the evidence and delivery status. <strong>Acknowledge</strong> records that someone has seen it. <strong>Declare incident</strong> asks for a title, an impact summary and severity. Leave credentials and personal information out of every field. Screening cannot catch every secret.</li>
+<li>Assign an active administrator, transfer ownership or release it. Add a handoff note describing what you checked. Notes allow up to 1,000 characters and remain visible to dashboard administrators. A stale owner form cannot overwrite a newer assignment.</li>
+<li>Use <strong>Start investigation</strong>, <strong>Start mitigation</strong> and <strong>Start monitoring</strong> in order. A duplicate or mistaken declaration can be cancelled with a reason during declaration or investigation. Cancellation ends the response permanently and keeps the evidence.</li>
+<li>Review the declaration snapshot or switch to <strong>All matches</strong> to include later contributions. <strong>Older evidence</strong> pages through groups of 25 by match position, even after a rule changes or is deleted. <strong>Latest evidence</strong> returns to the first page. Late arrivals keep their original timestamps.</li>
+<li>Record what fixed the issue and how you verified recovery. Choose one recent retained custom event or paste its public ID. Its occurrence must be strictly after declaration and no later than resolution, in the same application and environment. A receipt can support more than one incident.</li>
+<li>After resolution, expand <strong>Review closure</strong>. Record root cause, lessons learned, remaining blockers and a follow-up summary. Choose <strong>None required</strong> and leave the owner and reference blank, or choose <strong>Handed off</strong> and supply an active administrator email and a tracking reference. Confirm permanent closure. <strong>Incidents → Follow-up</strong> lists handed-off reviews with their owners and references.</li>
+</ol>
+<p>Titles and tracking references allow 120 characters on one line. Impact, resolution and review narratives allow 500 characters each. Closure preserves the evidence and activity trail. Incidents created before narratives were introduced keep their earlier declaration and can finish without a new declaration.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-capture.html"><span>Previous</span>Capture and investigation</a><a href="go-notifications.html"><span>Next</span>Notifications</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#open-a-first-alert-with-a-named-custom-event">Open a first alert with a named custom event</a><a href="#size-scheduled-detection-for-incoming-traffic">Size scheduled detection for incoming traffic</a><a href="#choose-a-trigger">Choose a trigger</a><a href="#control-alert-frequency-and-recovery">Control alert frequency and recovery</a><a href="#detect-missing-activity-and-monitoring-problems">Detect missing activity and monitoring problems</a><a href="#respond-to-an-incident">Respond to an incident</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

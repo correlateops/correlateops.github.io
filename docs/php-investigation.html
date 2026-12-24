@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Investigate events for CorrelateOps on Laravel PHP v0.1.2. The overview, grouped exceptions and event list use the current local service and app.env.">
+  <title>Investigate events · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-investigation.html" aria-current="page">Laravel PHP</a><a href="go-capture.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html" aria-current="page">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Investigate events</h1>
+        <h2 id="reading-the-dashboard">Reading the dashboard</h2>
+<p>The overview, grouped exceptions and event list use the current <a href="php-setup.html#store-events-locally">local service</a> and <code>app.env</code>. Changing either setting hides records from the previous scope. The release in the header is the configured release. Each exception group shows the latest recorded release in the selected window.</p>
+<p><strong>Overview</strong> shows the three most recently updated active Incidents and the three most recent Signals, with totals and links to the full lists. The selected period applies to Signals, charts and recent exceptions. Active Incidents and unresolved Alerts stay visible regardless of age. Select an open or acknowledged count to filter Alerts. A summary appears only when its feature is installed.</p>
+<p><strong>Notifications</strong> counts retained deliveries across the legacy webhook and the monitor channels. Select the heading to see all delivery states in Capture health. The dashboard never sends notifications.</p>
+<p><strong>Signal detection</strong> shows eligible exceptions waiting for detection, up to 100. A larger backlog appears as <code>100+</code>. The last success includes normal manual and scheduled runs, even if they had nothing to process. Partial runs and repair attempts leave this time unchanged. <a href="php-signals.html#recover-from-partial-detection">Skipped exceptions</a> appear separately. Each successful run saves its completion time for seven days in the default Laravel cache, scoped by database, service, environment and policy. This time can be unavailable after a cache clear or when the scheduler and web app do not share persistent cache storage. A failed run leaves the previous time in place. Select the heading for guidance on a growing backlog.</p>
+<p>The dashboard uses the Laravel application's <code>config('app.timezone')</code>. Lists show elapsed time, such as “2 seconds ago” or “3 days ago”. Hover, focus with Tab or tap a time to see the exact local date, time and UTC offset. Escape dismisses the tooltip. Relative labels update locally while the page is open. Refresh to fetch new data. With JavaScript disabled, exact times remain visible. Evidence rows and response timelines always show exact times. Storage, retention and detection windows stay in UTC.</p>
+<p>Select an exception in Overview, Exceptions or Events to open its occurrence history. The group uses the stored exception fingerprint, so the same failure can span releases. The history shows first and last occurrence times within the selected sample, the number of known releases and 20 occurrences per page, newest first. Expand an occurrence to inspect its event ID and any saved application source file and stack frames. The page omits exception messages, arguments and raw payloads.</p>
+<p>Choose the last hour, 24 hours or seven days. On Overview and Slow queries, open <strong>View interval counts</strong> for a keyboard-accessible table of counts with host-local times and UTC offsets. Each row includes the start and excludes the end. Counts use whole seconds. A very short sample can span fewer seconds than chart intervals. When more than 1,000 events match, the Overview chart starts at the oldest included event. The dashboard labels capped samples.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What the selected period includes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Overview</strong></td>
+<td>The latest 1,000 events across all collectors feed the charts and <strong>Recent exceptions</strong>. Response summaries are independent.</td>
+</tr>
+<tr>
+<td><strong>Exceptions</strong></td>
+<td>The latest 1,000 exception occurrences, grouped by fingerprint. Even a single exception stays visible after a burst of unrelated activity.</td>
+</tr>
+<tr>
+<td><strong>Occurrence history</strong></td>
+<td>The latest 1,000 occurrences of the selected fingerprint. A busy group can show more occurrences here than on the Exceptions page.</td>
+</tr>
+<tr>
+<td><strong>Events</strong></td>
+<td>The latest 1,000 events matching the selected event type, or all types when no filter is selected.</td>
+</tr>
+</tbody>
+</table></div>
+<p>If <strong>Recent exceptions</strong> is empty after heavy traffic, select <strong>View groups</strong> to check Exceptions for the same period. A group drops out of that list once 1,000 newer exceptions from other groups fill the sample. Use <a href="php-investigation.html#inspect-events-and-evidence">Find event</a> if you know the Event ID. A group with no retained occurrences in the selected window returns a 404 with a time range selector. Counts reflect stored events and may be affected by sampling, dropped writes and pruning. Refresh manually to see new activity.</p>
+<p>Capture health shows configured thresholds, the minimum log level, the last scheduled detection and delivery runs and whether the Events table is readable. Compare the oldest and latest scoped Events with the retention setting. Older evidence may remain after pruning. The Notifications panel checks channel configuration locally and links to up to five failed deliveries for investigation. It does not contact the receiver. An accepted email means the Laravel mailer accepted it. Check the mail service for inbox delivery. You can turn off capture with <code>CORRELATEOPS_ENABLED=false</code> and still review retained events. Set <code>CORRELATEOPS_DASHBOARD_ENABLED=false</code> and refresh caches to remove the dashboard without affecting capture.</p>
+<h2 id="inspect-events-and-evidence">Inspect Events and evidence</h2>
+<p>Open <strong>Events</strong>, choose an Event type and select <strong>Apply filter</strong>. Filtering happens before the 1,000-event limit. Paste an exact Event ID into <strong>Find event</strong> or follow an ID from Events, a collector report, exception history, Signal, Alert or Incident evidence. Use the 32 lowercase hexadecimal characters only. The detail page uses the current service and environment. It can show a retained event outside the list's time range. Missing and expired records return 404.</p>
+<p>For logs, look for the level and an application source location where available. For custom events, the dashboard displays the validated event name. Keep names free of sensitive data. It omits arbitrary field values, log messages and log context. Other event details include only selected collector fields.</p>
+<p>When a driver or method filter finds no matches in a capped sample, older retained events may still match. Use <strong>Find event</strong> for a known ID. The back link restores the filters and page of the report or evidence you opened. For example, open a <code>QUERY</code> request, follow a slow query on its timeline, then choose <strong>← Slow HTTP requests</strong> to return to the same route group. The link survives refresh, timeline paging and sign-in. Separate tabs keep their own return links.</p>
+<p>Report pages show current results. New arrivals or pruning can move rows. Direct lookups return to <strong>Events</strong>. You also get an <strong>Events</strong> link if the source is missing, the original event has expired or it no longer matches the investigation.</p>
+<p><strong>Related evidence</strong> follows stored links. An exception can point to its repeated exception Signal. Any event can link to matching Alerts. An Incident appears with its Alert only if the event counted at declaration. Recovery records link to the Incidents that used the event to verify recovery. The page shows the ten newest links in each list. Use <strong>Older alerts and incidents</strong> or <strong>Older recoveries</strong> to continue independently, and <strong>Newest</strong> to return to the start of either list. These are separate from the exception history link, which uses the fingerprint and the last seven days. Events close together in time do not establish a causal relationship.</p>
+<h2 id="investigate-a-failure">Investigate a failure</h2>
+<p>Open <strong>Events</strong> and select an <strong>Event ID</strong> beside an exception or failed job. <strong>Exception</strong> names the exception class. <strong>Job</strong> identifies a failed job by class. <strong>Stack trace</strong> shows up to ten saved calls in order, even for older events. The trace omits arguments. If no calls passed the privacy checks, the page says so. To compare occurrences, follow <strong>Exception history</strong> or select the exception name in the list.</p>
+<p>For more detail on future events, open <strong>Settings → Failures</strong>, check <strong>Record failure details</strong> under <strong>Exceptions</strong> and choose <strong>Save changes</strong>. Leave the relevant exception or failed job collector enabled. Restart long-running processes, including queue workers. The option is off by default and requires no migration or environment variable. <a href="php-upgrade.html#failure-detail-compatibility">Upgrade all processes</a> before enabling it.</p>
+<ul>
+<li><strong>Reporting command</strong> identifies the Artisan command handling a reported exception, such as <code>orders:sync</code>. A parent command can report an error from a nested call. A command can also report an exception and finish successfully.</li>
+<li><strong>Scheduled command</strong> identifies the Artisan task when Laravel reports a scheduler failure and its command name can be recognized. Shell commands and callback names are omitted. An exit code by itself creates no event.</li>
+<li><strong>Source</strong> gives the application file and, when available, the line where the exception originated. If it originated outside the application, <strong>Application call</strong> can show the first eligible call from <code>app/</code>. A trace entry marked <strong>called at</strong> gives the caller’s location.</li>
+</ul>
+<p>Command names and application paths can reveal internal details. Review the <a href="php-privacy.html">data inventory</a> before enabling this option. Command arguments, process output and exception messages stay out of these events. Enabling the option cannot add missing details to older events. Turning it off leaves saved details subject to normal retention.</p>
+<h2 id="request-and-job-correlation">Request and job correlation</h2>
+<p>Open an Event ID and follow <strong>Request timeline</strong> or <strong>Job attempt timeline</strong> under <strong>Execution</strong>. Each row represents one retained observation. For example, a slow request can show an earlier slow query, a failed outgoing call and a custom event. Open a row for its details and related evidence. <strong>Selected</strong> marks the current event when it is on this page. The back link restores the original Events filters.</p>
+<ul>
+<li><strong>Request</strong> covers one Laravel HTTP kernel invocation. <strong>Job attempt</strong> covers one job execution. Nested jobs and retries have their own timelines. Returning from a synchronous job resumes the caller's timeline. There is no link across separate requests, from dispatch to a background worker or between attempts.</li>
+<li>The list uses capture time in the application timezone, with the storage order breaking ties. Use <strong>Later events</strong> for the next ten and <strong>First events</strong> to restart. Refresh to include late deliveries. The timeline spans retained types and dates in the current service and environment regardless of the list filter.</li>
+<li>Only enabled, captured and stored events are available. Sampling, queue delays, delivery limits and pruning can leave gaps. An execution link adds no retention hold. Events captured before the upgrade and ordinary CLI work, including <code>correlateops:test --event</code>, have no timeline.</li>
+</ul>
+<p><strong>Setup</strong> — A new full installation includes this feature. For an existing full installation follow <a href="php-storage.html#upgrade-local-storage">Upgrade local storage</a>. Restart long-running processes after applying the migration. You can continue capturing events on the older schema while planning the upgrade. There is no backfill or new environment variable.</p>
+<p>For a <strong>partial installation</strong> with the Events table already installed, review and apply only this addition on the monitoring database. On a <a href="php-setup.html#separate-monitoring-database">separate connection</a>, use its migration path and database flag.</p>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-execution-migrations
+php artisan migrate --path=database/migrations/2026_12_17_000002_add_execution_id_to_correlateops_events_table.php
+</code></pre>
+<h2 id="investigate-slow-http-requests">Investigate slow HTTP requests</h2>
+<p>Open <strong>Slow HTTP requests</strong> or follow <strong>Slow requests</strong> from Overview. <a href="php-collectors.html#slow-incoming-http-requests">Enable incoming request timing</a> for new records. Rebuild cached routes after upgrading. No migration is needed. Retained events remain available when capture is off.</p>
+<p>The dashboard groups the latest 1,000 slow requests for this service, environment and time range by method and route template. This includes <code>QUERY</code>. Unknown methods appear as <code>OTHER</code>. An unavailable or unsafe template appears as <strong>Unknown route</strong> for that method. No fallback to a request URL is used.</p>
+<p>Filter by method and compare count, average, nearest-rank 95th percentile and maximum duration. <strong>Most frequent</strong> puts the busiest groups first. <strong>Slowest</strong> ranks groups by their longest request. Select a group for the individual response statuses, durations, releases, local times and Event IDs. A group can leave the sample as traffic arrives or retention removes older events. These figures describe captured slow requests only and cannot measure overall latency or error rate.</p>
+<p>To monitor this traffic, <a href="php-rules.html#create-a-rule-from-a-report">create a rule from the report</a>. Open a group first to restrict the rule to one method and route template.</p>
+<h2 id="investigate-outgoing-http">Investigate outgoing HTTP</h2>
+<p>Open <strong>Outgoing HTTP</strong> for <a href="php-collectors.html#failed-outgoing-http-requests">Failures</a> and <a href="php-collectors.html#slow-outgoing-http-responses">Slow responses</a>. Each report uses a separate sample of up to 1,000 events for the selected range, service and environment. Filter by method, then select a result to inspect releases, times and Event IDs. Connection failures are separate from HTTP statuses. Only the slow response report includes durations.</p>
+<p>A group can span different destinations. Retries count separately and the two reports may overlap. Do not add them together or infer a failure rate. Neither report stores a destination or response body. Refresh cached routes after upgrading.</p>
+<p>To <a href="php-rules.html#create-a-rule-from-a-report">create a rule from the report</a>, choose the tab and method. Open a group first to match an exact result such as <code>QUERY 503</code> or <code>QUERY Connection failure</code>. The rule covers all destinations.</p>
+<h2 id="investigate-jobs">Investigate jobs</h2>
+<p>Open <strong>Jobs</strong> to see <a href="php-delivery.html#failed-queue-jobs">failed jobs</a> grouped by class. Select a class for exception types, releases, Event IDs and times. The label <code>unknown</code> combines jobs whose class could not be established safely.</p>
+<p>Enable <a href="php-collectors.html#slow-queue-jobs">job timing</a> for <strong>Slow attempts</strong>. Compare mean, 95th percentile and maximum execution time. Select a class for individual outcomes and durations. A released attempt and its retry count separately. A slow failure can appear in both reports. The reports have independent limits of 1,000 records in the chosen period. Neither includes job arguments, serialized commands or exception messages.</p>
+<p>To <a href="php-rules.html#create-a-rule-from-a-report">create a rule from the report</a>, choose the tab and optionally open a known job class. The rule starts with every exception type for failed jobs or every outcome for slow attempts. Narrow it in the editor if needed.</p>
+<h2 id="investigate-slow-queries">Investigate slow queries</h2>
+<p>Open <strong>Slow queries</strong> in the dashboard or select <strong>Slow queries</strong> in the Overview event breakdown. The page uses existing local Events. If the application caches routes, refresh them with <code>php artisan route:cache</code> after updating the package. No additional migration is required.</p>
+<p><a href="php-collectors.html#slow-database-queries">Enable the query collector</a> to capture new executions. Changing the threshold affects future capture. Turning capture off leaves retained executions available.</p>
+<p>To see where slow queries start, choose <strong>Settings → Performance → Slow queries</strong>, enable the collector and check <strong>Record query sources</strong>. Choose <strong>Save changes</strong>. Restart long-running processes. This local option defaults to off, requires no environment variable and applies only to new queries. An explicit boolean <code>true</code> for <code>correlateops.capture_query_sources</code> in host PHP configuration changes the default. Older saved snapshots keep the option off. Enable it after <a href="php-upgrade.html#query-source-compatibility">upgrading all processes</a>. Filenames can reveal internal details.</p>
+<ul>
+<li>Choose a time range and a database driver. The page reads the latest 1,000 slow executions for the current service and environment within that range. The driver list counts the selected source across all drivers.</li>
+<li><strong>Frequent sources</strong> shows up to five locations that ran more than once, ranked by execution count and then total time. Choose a location to filter the chart, statistics and rows. You can also expand a single query and choose <strong>Filter by</strong> or follow the source link from an Event ID. <strong>Clear source</strong> keeps the driver, range and ordering.</li>
+<li>Review execution count, average, 95th percentile and longest duration. The 95th percentile is the smallest observed duration at or above the 95% rank. The chart counts executions in 24 equal intervals. When the sample is capped, the chart starts at its oldest included execution.</li>
+<li>Choose <strong>Slowest</strong> to investigate outliers or <strong>Newest</strong> to investigate recent activity. Duration bars are scaled to the longest execution in the filtered sample. Expand a row to see its Event ID, exact local time and release.</li>
+</ul>
+<p>A label such as <code>Orders.php:42</code> points to the first eligible application file in a limited stack inspection. If two locations have the same filename and line, a short suffix distinguishes them in the sample. Look for that line under <code>app/</code> in the recorded release. Code can move between releases and a single location can issue different statements. Older executions, deep calls and queries from outside the application directory can have timings without a source.</p>
+<p>To <a href="php-rules.html#create-a-rule-from-a-report">create a rule from this report</a>, choose the driver to monitor. A rule counts matches across all query sources, even when the report shows only one.</p>
+<p>These statistics describe captured slow executions only. Sampling and volume limits can affect the counts. The collector stores no SQL, bindings, connection names or statement fingerprints. A driver can include many different statements.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-dashboard.html"><span>Previous</span>Dashboard access</a><a href="php-capture.html"><span>Next</span>Capture and sampling</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#reading-the-dashboard">Reading the dashboard</a><a href="#inspect-events-and-evidence">Inspect Events and evidence</a><a href="#investigate-a-failure">Investigate a failure</a><a href="#request-and-job-correlation">Request and job correlation</a><a href="#investigate-slow-http-requests">Investigate slow HTTP requests</a><a href="#investigate-outgoing-http">Investigate outgoing HTTP</a><a href="#investigate-jobs">Investigate jobs</a><a href="#investigate-slow-queries">Investigate slow queries</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

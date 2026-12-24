@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Queue workers for CorrelateOps on Laravel Go v0.1.1. The default scheduler detects signals and processes due notifications itself.">
+  <title>Queue workers · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-delivery.html">Laravel PHP</a><a href="go-delivery.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html" aria-current="page">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Queue workers</h1>
+        <p>The default scheduler detects signals and processes due notifications itself. Keep that setup when the scheduler has enough time to send alerts. <strong>QueueDelivery</strong> lets Laravel workers perform the delivery step while detection stays on the scheduler. Email, webhooks, Slack, Discord and Telegram each use their own job.</p>
+<h2 id="choose-a-delivery-mode">Choose a delivery mode</h2>
+<p>Inline delivery gives each of the five channels seven seconds after detection. The scheduler checks up to ten due alerts per channel. Before starting a send, it reserves five seconds for the transport and one second to record the result. A channel that runs short of time leaves unclaimed alerts due for the next pass. Detection can take up to 20 seconds, leaving 35 seconds for inline delivery and five seconds of margin in a minute. Custom transports and database drivers need to honor context cancellation.</p>
+<p>For example, if each send takes four seconds, an inline pass can send one alert per channel. The next send needs six seconds of available time. A worker or a direct delivery command has 20 seconds per channel and can usually send four in the same conditions. If the oldest due alert keeps getting older while the scheduler stays on time, consider workers. Check the queue backlog and provider limits before increasing worker concurrency.</p>
+<h2 id="enable-workers">Enable workers</h2>
+<ol>
+<li>Configure the <a href="go-notifications.html#choose-notification-channels">notification destinations</a> in the host and opt in on each alert rule. For a first check, use a test host, a synthetic recipient, <code>MAIL_MAILER=log</code> and <code>PreviewWebhook = true</code>. Both previews stay local.</li>
+<li>Select a durable asynchronous queue and a shared cache that supports atomic locks. The Laravel database drivers work with the existing application database. For example, set <code>QUEUE_CONNECTION=database</code> and <code>CACHE_STORE=database</code> in the host. A synchronous or discard queue and a process-local or discard cache leave alerts pending. For a failover cache, the first store must supply shared locks.</li>
+<li>Check <code>laravel migrate:status</code>. Laravel's standard database queue and cache migrations provide <code>jobs</code>, <code>failed_jobs</code>, <code>cache</code> and <code>cache_locks</code>. Add the framework's <code>queue.CreateTables</code> and <code>cache.CreateTables</code> migrations only if the host lacks them. Apply the reviewed migrations before starting workers.</li>
+<li>Set <code>monitor.QueueDelivery = true</code> on the CorrelateOps package before registration in <code>bootstrap/app.go</code>. Rebuild and restart the web server, scheduler and workers with the same application name, environment, key, database, cache prefix and destination settings. Keep different applications on separate queues.</li>
+<li>Keep the Laravel scheduler running every minute. Run <code>laravel queue:work</code> against the host's default connection and default queue. In production, supervise the worker and restart it after deploying new code or configuration.</li>
+</ol>
+<h2 id="verify-the-path">Verify the path</h2>
+<p>Run <code>laravel correlateops:doctor</code> to check configuration and delivery health. A successful scheduled detection check confirms that detection ran. Review due counts and the outcome on the alert to verify delivery separately.</p>
+<p>On a <strong>disposable preview host</strong>, stop its worker, trigger a matching rule and wait for scheduled detection. The notification stays pending until a worker handles it. Run <code>laravel queue:work --stop-when-empty</code> and check for the preview outcome. This command processes all eligible work on the selected queue, including other host jobs.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>laravel correlateops:signals</code></td>
+<td>Evaluate a manual detection batch. Leave delivery to the scheduler or an explicit delivery command.</td>
+</tr>
+<tr>
+<td><code>laravel correlateops:deliver --queue</code></td>
+<td>Request one worker pass for each channel with due work. Repeating the request can succeed even when a pending or running job already holds the lock.</td>
+</tr>
+<tr>
+<td><code>laravel correlateops:deliver</code></td>
+<td>Process due work directly in this process, even when workers are enabled. This can send live notifications when live channels are configured.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limits-and-recovery">Limits and recovery</h2>
+<ul>
+<li>Each <code>correlateops.deliver</code> job carries a digest of the application scope and a channel name. The worker loads current alert state from the database, checks each destination and claims at most ten due alerts for that channel. It has a 20-second delivery budget and a 25-second job timeout. The queue makes one attempt per job. The alert retains its own retry deadlines.</li>
+<li>A shared lock coalesces requests for the same scope and channel until the job finishes or five minutes pass. If a job is lost, the next scheduler check after lock expiry can enqueue a replacement. A long outage can leave multiple jobs on the queue. Conditional database claims protect against duplicate sends when workers overlap or an operator runs a direct pass.</li>
+<li>A dispatch failure leaves pending work in the monitoring database. Check the default queue, cache locks and worker logs. Restore the worker, wait for the next scheduler pass or use the direct delivery command. A queue outage never enables direct delivery automatically.</li>
+<li>If a worker stops after claiming a send, the claim expires in two minutes. A subsequent pass marks the result unconfirmed. Verify the provider's records before considering a resend. Each channel has its own claim and outcome.</li>
+<li>With the package SMTP transport, a temporary final rejection such as <code>451</code> schedules a retry after one minute, then after five minutes. A third failed attempt ends delivery. A permanent rejection such as <code>550</code> ends delivery immediately. Losing the connection after sending the message body can leave acceptance uncertain. The package records an unconfirmed outcome and makes no automatic retry.</li>
+<li>To return to inline delivery, set <code>monitor.QueueDelivery = false</code> and restart all processes. Already running sends may finish. Updated workers discard old delivery jobs, and the next scheduler pass handles remaining due work directly.</li>
+</ul>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-notifications.html"><span>Previous</span>Notifications</a><a href="go-webhooks.html"><span>Next</span>Webhooks</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#choose-a-delivery-mode">Choose a delivery mode</a><a href="#enable-workers">Enable workers</a><a href="#verify-the-path">Verify the path</a><a href="#limits-and-recovery">Limits and recovery</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

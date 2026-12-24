@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Common questions for CorrelateOps on Laravel Go v0.1.1. Use a separate database for each edition.">
+  <title>Common questions · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-faq.html">Laravel PHP</a><a href="go-faq.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html" aria-current="page">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Common questions</h1>
+        <h2 id="can-the-php-and-go-dashboards-share-a-database">Can the PHP and Go dashboards share a database?</h2>
+<p>Use a separate database for each edition. Their monitoring tables have overlapping names and different schemas. Check the <a href="go-storage.html#driver-matrix">driver matrix</a> before you install.</p>
+<h2 id="where-is-the-go-package-documentation">Where is the Go package documentation?</h2>
+<p>Start with <a href="go.html#installation">installation</a> and <a href="go-capture.html">capture settings</a>. The <a href="https://pkg.go.dev/github.com/correlateops/laravel-go?tab=versions">Go module index</a> lists versions. The package uses the <a href="go-license.html">Community License</a>, so pkg.go.dev currently limits the documentation it displays.</p>
+<h2 id="which-package-do-i-register">Which package do I register?</h2>
+<p>Import the module and add <code>correlateops.New()</code> to your existing <code>laravel.Options.Packages</code> list. Keep your other packages and middleware. Run <a href="go.html#installation">preflight</a> before applying migrations.</p>
+<h2 id="why-is-my-first-rule-showing-zero-matches">Why is my first rule showing zero matches?</h2>
+<p>New rules start with future arrivals. Create the rule first, then generate an event in a development app with notifications disabled. For queued storage, wait for the worker to write the event before running detection. Check the <a href="go-rules.html#open-a-first-alert-with-a-named-custom-event">first alert example</a>.</p>
+<h2 id="why-did-a-slow-query-miss-the-threshold">Why did a slow query miss the threshold?</h2>
+<p>A rule requiring longer than 150 ms excludes a query that took exactly 150 ms. Check that the <a href="go-capture.html#choose-what-to-capture">collector</a> records the events you want to count. Review <a href="go-rules.html#control-alert-frequency-and-recovery">grouping, windows and cooldown</a>.</p>
+<h2 id="how-do-i-try-a-notification-safely">How do I try a notification safely?</h2>
+<p>Keep external channels disabled. Use a local preview under Setup and read the <a href="go-notifications.html#test-a-notification">notification guide</a> before enabling any destination. Live tests contact the selected provider.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-removal.html"><span>Previous</span>Removal</a><a href="go-releases.html"><span>Next</span>Release notes</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#can-the-php-and-go-dashboards-share-a-database">Can the PHP and Go dashboards share a database?</a><a href="#where-is-the-go-package-documentation">Where is the Go package documentation?</a><a href="#which-package-do-i-register">Which package do I register?</a><a href="#why-is-my-first-rule-showing-zero-matches">Why is my first rule showing zero matches?</a><a href="#why-did-a-slow-query-miss-the-threshold">Why did a slow query miss the threshold?</a><a href="#how-do-i-try-a-notification-safely">How do I try a notification safely?</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

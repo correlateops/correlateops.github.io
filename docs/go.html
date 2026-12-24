@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-edition="go">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Quick start for CorrelateOps on Laravel Go v0.1.1. Self-hosted monitoring and incident management for Laravel Go.">
+  <title>Quick start · Laravel Go · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="go-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=go"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Go docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-go">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php.html">Laravel PHP</a><a href="go.html" aria-current="page">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html" aria-current="page">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="go.html">Laravel Go</a><a href="go-releases.html">v0.1.1</a></div>
+      <article>
+        <h1>Quick start</h1>
+        <p><strong>Self-hosted monitoring and incident management for Laravel Go.</strong> Set separate alerts for recurring exceptions, slow queries and slow responses. Follow each alert to its matching events in a dashboard inside your application. Events stay in your database.</p>
+<h2 id="installation">Installation</h2>
+<p>Use Go 1.27 and Laravel Go v0.4.0 with an application key, server-side sessions, a working cache and a <a href="go-storage.html">supported database</a>. Start in development. Give the Go and PHP packages separate databases. Review the <a href="go-license.html">Community License</a> for usage and redistribution terms.</p>
+<pre tabindex="0"><code class="language-sh">go get github.com/correlateops/laravel-go@v0.1.1
+</code></pre>
+<p>Import <code>correlateops &quot;github.com/correlateops/laravel-go&quot;</code> in the host bootstrap. Append <code>correlateops.New()</code> to the existing <code>laravel.Options.Packages</code> list. Keep the existing driver, middleware and other packages. Run the preflight before migrating.</p>
+<pre tabindex="0"><code class="language-sh">laravel correlateops:install --json
+laravel migrate:status
+</code></pre>
+<p>For a new installation, expect <code>pending</code>. If the result is <code>blocked</code>, resolve the reported problem before continuing. When migration history is empty, check for <a href="go.html#hosts-with-schema-dumps">host schema dumps</a> even if preflight reports <code>pending</code>.</p>
+<p>Review the target database and back it up. Confirm the package migrations and first administrator creation separately. Unrelated host migrations remain pending.</p>
+<pre tabindex="0"><code class="language-sh">laravel correlateops:install --apply
+laravel correlateops:doctor --json
+</code></pre>
+<p>If you skip administrator creation, run <code>laravel correlateops:admin</code>. Sign in at <code>/correlateops/login</code> and check <strong>Setup</strong>. The account is independent of host users. Use <code>laravel correlateops:password</code> to rotate a password and invalidate that account's sessions.</p>
+<h3 id="hosts-with-schema-dumps">Hosts with schema dumps</h3>
+<p>Laravel Go loads a schema dump only while migration history is empty. Recording a package migration first can leave host tables missing.</p>
+<ul>
+<li><strong>On disk</strong>, preflight blocks the active connection's <code>database/schema/&lt;connection&gt;-schema.dump</code> or <code>.sql</code> file when history is empty. The connection name defaults to <code>default</code>.</li>
+<li><strong>Embedded or custom files</strong> are private to the host. Check <code>laravel.Options.Schema</code> and the deployment's <code>--schema-path</code>. Answer the additional confirmation only when you have verified that no dump remains to be loaded. Declining leaves the database unchanged.</li>
+</ul>
+<p>On a new, empty database, review the dump and run <code>laravel migrate --schema-only</code> to load it without running pending migrations. For a custom file, include <code>--schema-path=path/to/file.sql</code>. Verify the host tables in your database and review the recorded migrations with <code>laravel migrate:status</code>, then repeat preflight and guided setup.</p>
+<p>If the dump omits migration data, the history may still be empty. Follow the host's reviewed initialization process on a fresh database. Avoid loading the same dump twice. If a previous installation already skipped host tables, preserve the database and rehearse a forward repair on a copy. Never erase migration history to force a reload.</p>
+<figure><a href="alert-rules.png" aria-label="View full size. The Go dashboard with distinct alert rules for exceptions, database queries and response times."><img src="alert-rules.png" alt="The Go dashboard with distinct alert rules for exceptions, database queries and response times." loading="lazy" width="1360" height="960"></a><figcaption>Sample data. Select the image to see the full dashboard.</figcaption></figure><h2 id="investigate-a-slow-checkout">Investigate a slow checkout</h2>
+<ol>
+<li><strong>Capture the right events.</strong> Exceptions and failed jobs are collected by default. <a href="go-capture.html#choose-what-to-capture">Enable timing</a> for requests, queries and jobs. Register the same monitor's query listener to see slow queries.</li>
+<li><strong>Follow one request.</strong> Open <a href="go-capture.html#investigate-events">Performance</a> to compare routes. Select an example and follow its timeline to the related queries, outgoing calls or logs you enabled.</li>
+<li><strong>Catch a repeat.</strong> <a href="go-rules.html#choose-a-trigger">Choose a trigger</a> and a time window. Use separate rules for slow queries and slow responses so each can have its own threshold.</li>
+<li><strong>Coordinate the response.</strong> Open the alert, review matching events and <a href="go-rules.html#respond-to-an-incident">declare an incident</a>. Assign an owner and keep a record of the investigation.</li>
+</ol>
+<h2 id="check-capture-and-alerting">Check capture and alerting</h2>
+<p>Keep outbound channels disabled for the first check. <a href="go-rules.html#open-a-first-alert-with-a-named-custom-event">Create a named custom-event rule</a> for <code>correlateops.test</code> with a threshold of one before running the commands below. The rule only counts events stored after creation. If capture is queued, let the worker store the test event before running detection.</p>
+<pre tabindex="0"><code class="language-sh">laravel correlateops:test
+laravel correlateops:signals
+</code></pre>
+<p>Look up the printed event ID in <strong>Events</strong>, then verify the matching entry in <strong>Alerts</strong>. Start the Laravel scheduler every minute, using <code>laravel schedule:work</code> locally. Check the heartbeat with <code>laravel correlateops:doctor</code>. Check <a href="go-capture.html">capture settings, queued writes and loss</a> on each worker. See <a href="go-storage.html">database compatibility</a> before choosing a production driver.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="go-storage.html"><span>Next</span>Database support</a></nav>
+      <footer>
+        <a href="go-license.html">Community License</a>
+        <a href="go-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#installation">Installation</a><a href="#hosts-with-schema-dumps">Hosts with schema dumps</a><a href="#investigate-a-slow-checkout">Investigate a slow checkout</a><a href="#check-capture-and-alerting">Check capture and alerting</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Go docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

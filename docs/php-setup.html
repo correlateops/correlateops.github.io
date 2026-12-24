@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Installation options for CorrelateOps on Laravel PHP v0.1.2. Use this setup for one Laravel application with a trusted, application-wide database.">
+  <title>Installation options · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-setup.html" aria-current="page">Laravel PHP</a><a href="go.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html" aria-current="page">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Installation options</h1>
+        <h2 id="store-events-locally">Store events locally</h2>
+<p>Use this setup for one Laravel application with a trusted, application-wide database. Local capture needs no CorrelateOps account, endpoint, token, queue worker or separate server. The <a href="php-dashboard.html#enable-the-dashboard">dashboard</a> has application-wide access only. Restrict access to the database and backups accordingly.</p>
+<p>Use a writable Laravel connection with the matching PDO driver. The package tests cover fresh installations on each database below with Laravel 12 on PHP 8.2 and Laravel 13 on PHP 8.3.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Tested database</th>
+<th>Laravel connection driver</th>
+<th>PHP extension</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite 3.45</td>
+<td><code>sqlite</code></td>
+<td><code>pdo_sqlite</code></td>
+</tr>
+<tr>
+<td>PostgreSQL 16</td>
+<td><code>pgsql</code></td>
+<td><code>pdo_pgsql</code></td>
+</tr>
+<tr>
+<td>MySQL 8.0</td>
+<td><code>mysql</code></td>
+<td><code>pdo_mysql</code></td>
+</tr>
+<tr>
+<td>MariaDB 10.11</td>
+<td><code>mariadb</code></td>
+<td><code>pdo_mysql</code></td>
+</tr>
+<tr>
+<td>SQL Server 2022</td>
+<td><code>sqlsrv</code></td>
+<td><code>pdo_sqlsrv</code> and Microsoft ODBC Driver 18</td>
+</tr>
+</tbody>
+</table></div>
+<p>CorrelateOps uses the application's default connection unless you choose another. Keep foreign key enforcement enabled on the monitoring connection. Use InnoDB on MySQL and MariaDB. Enable PHP cURL for remote delivery and HTTP notification channels, including in the CLI runtime.</p>
+<p>To install from Packagist, run Composer from your Laravel application’s root directory.</p>
+<pre tabindex="0"><code class="language-sh">composer require correlateops/laravel-php
+</code></pre>
+<h3 id="guided-installation">Guided installation</h3>
+<p>Start with a working Laravel installation, an application key, sessions, cache and a writable database. For interactive setup, clear cached configuration with <code>php artisan config:clear</code>. For deployment with a configuration cache, see <a href="php-setup.html#unattended-setup">unattended setup</a>. Local storage uses your default database connection. To use a separate configured connection, set <code>CORRELATEOPS_CONNECTION</code> first.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:install
+</code></pre>
+<ol>
+<li>Check the connection and confirm. The installer checks the published files, migration history and <a href="php-storage.html#local-database-schema">installed schema</a>, publishes missing files and runs only package migrations. It leaves host migrations and schema dumps alone.</li>
+<li>Enter the first dashboard administrator’s email and confirm the hidden password. Use at least 12 characters and at most 72 bytes. Administrators are independent of application users. The installer skips this prompt for a disabled dashboard, invalid path, conflicting guard or missing routes. Resolve any warnings and rerun setup when web access is needed.</li>
+<li>Optionally enable <code>CORRELATEOPS_SCHEDULE_SIGNALS=true</code> for <a href="php-signals.html#schedule-detection">detection and delivery</a>. This requires a running Laravel scheduler and can send real messages. <a href="php-retention.html#retention-and-failure-behavior">Schedule pruning</a> separately.</li>
+</ol>
+<p>Local capture and the dashboard are on by default. The installer only edits the active Laravel environment file if you choose scheduling, and only to append a missing <code>CORRELATEOPS_SCHEDULE_SIGNALS=true</code>. It preserves existing settings, including explicit <code>false</code> values. If the file is missing, linked, read-only or managed externally, configure scheduling manually. Review any existing host config overrides. Rebuild configuration and route caches if used, and restart long-lived workers.</p>
+<p>Sign in at <code>/correlateops</code> or the displayed custom path. Run <code>php artisan correlateops:test</code> to check local storage and see the active source (package defaults or dashboard settings), collector count, retention and hourly pruning choice. This local check does not create events or start pruning. For a first event in development, run the following command.</p>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:test --event
+</code></pre>
+<p>Open the printed dashboard path to inspect the exact Event ID. If the event was queued, wait for the <a href="php-settings.html#queue-local-event-storage">event worker</a> to store it first. Enqueueing alone does not confirm storage. The event name is <code>correlateops.test</code>. Normal sampling, rate limits and alert rules apply. The option only works locally. The installer never generates a test event.</p>
+<p><strong>Overview</strong> shows a setup checklist when this service and environment have at most one retained event. It lists the active collectors, dashboard path and first retained event. Dismiss it in this browser or reopen it from <strong>Capture health → Show setup checklist</strong>. The first retained event may change after pruning. Keep the printed Event ID for a specific test.</p>
+<h3 id="verify-your-first-alert">Verify your first alert</h3>
+<p>Use a disposable development app with local storage, an empty rule list and no notification destinations. The test stores real data. Other rules can match it. The <a href="php-signals.html#schedule-detection">scheduler</a> also runs the notification sender. Leave scheduling off for a manual rehearsal.</p>
+<ol>
+<li>Sign in at the path printed by the installer. Expand <strong>Overview → Verify your first alert</strong>, or choose <strong>Capture health → Show setup checklist</strong>. Opening the guide and the example form is read-only.</li>
+<li>If using queued storage, drain earlier tests first. The rule can match an older event that reaches storage after activation. Choose <strong>Open example rule</strong>. Check <strong>Custom events</strong>, event name <code>correlateops.test</code>, one occurrence and a five-minute window. Leave all channels unchecked for dashboard-only delivery. Choose <strong>Create rule</strong> and then <strong>Enable</strong> on <strong>First alert</strong>.</li>
+<li>Run <code>php artisan correlateops:test --event</code> and keep the new Event ID. An event stored before activation may appear in Preview. It cannot verify live detection.</li>
+<li>Wait for storage, then run <code>php artisan correlateops:signals</code> once or wait for the scheduled check. Open or refresh the event link printed by the test command. Under <strong>Related evidence</strong>, open the linked alert. Confirm the rule name and compare the entire Event ID under <strong>Alert evidence</strong> with the receipt.</li>
+<li>Choose a resolution reason and select <strong>Resolve</strong>. In <strong>Alert rules</strong>, disable the example or choose <strong>Edit rule → Delete rule</strong> and confirm. Existing alerts and evidence remain subject to <a href="php-retention.html#retention-and-failure-behavior">retention</a>.</li>
+</ol>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Last result</th>
+<th>What to check next</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The example is unavailable</td>
+<td>Run <code>php artisan correlateops:install --plan</code>. Review the <a href="php-rules.html#configure-monitor-rules">monitor tables</a> and complete installation. For missing routes, refresh the route cache and run <code>php artisan correlateops:doctor</code>.</td>
+</tr>
+<tr>
+<td>The command reports a dropped event</td>
+<td>Check custom event sampling and rate limits. A dropped test has no receipt. Run a fresh test once the limit allows it.</td>
+</tr>
+<tr>
+<td>Queued with an Event ID</td>
+<td>Inspect <strong>Capture health → Event queue</strong>. Run the <a href="php-settings.html#queue-local-event-storage">dedicated worker</a> if stopped. Refresh the same event link after storage.</td>
+</tr>
+<tr>
+<td>Stored with no linked alert</td>
+<td>Check the service, environment and enabled rule. <a href="php-rules.html#investigate-a-missing-alert">Inspect evaluation</a> and run detection after storage. If you enabled the rule later, generate a fresh event.</td>
+</tr>
+<tr>
+<td>Alert found with another Event ID</td>
+<td>Open the exact printed event link and follow its evidence. A different event or a preview match does not verify this receipt.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="check-setup">Check setup</h3>
+<pre tabindex="0"><code class="language-sh">php artisan correlateops:doctor
+php artisan correlateops:doctor --no-ansi
+php artisan correlateops:doctor --json
+</code></pre>
+<p>The terminal report starts with <strong>PASS</strong>, <strong>FAIL</strong> or <strong>SKIP</strong>. PASS means all required checks passed. FAIL means a required check is unavailable. SKIP means there are no required checks in this mode. Review the service and environment, then scan the required and optional tables. <strong>Next steps</strong> lists fixes for unavailable checks before other guidance.</p>
+<p>Status labels use color where supported. Use <code>--no-ansi</code> for plain text or <code>--ansi</code> to force color. Below 72 columns, details appear beneath each check. Use <code>--json</code> for scripts. Add <code>--queue</code> to <a href="php-settings.html#drain-the-local-queue">check for leftover local work</a> after switching back to synchronous capture. A normal synchronous check never opens a queue connection.</p>
+<p>Doctor checks effective configuration and storage without writing an event, sending a notification or probing a remote endpoint. It never creates a session, writes settings or runs a migration. The JSON report includes <code>ok</code>, scope, dashboard path, connection alias, database driver and a <code>checks</code> object. Each check has a label, required flag, status, message and suggested action. It omits credentials, destinations, endpoint URLs and event content. Use non-sensitive service and environment names.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ready</code></td>
+<td>The reported condition was verified, such as a readable table or recent worker heartbeat.</td>
+</tr>
+<tr>
+<td><code>configured</code></td>
+<td>Configuration is present. A successful scheduled run or remote delivery has not been verified.</td>
+</tr>
+<tr>
+<td><code>unknown</code></td>
+<td>Verification would require a write, such as inserting an event.</td>
+</tr>
+<tr>
+<td><code>disabled</code></td>
+<td>This feature is off or unused in this mode.</td>
+</tr>
+<tr>
+<td><code>unavailable</code></td>
+<td>A prerequisite is missing or a check failed. Follow the action shown.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The command exits with <strong>1</strong> when a required check is unavailable and <strong>0</strong> otherwise. Optional checks are advisory. The command performs no test writes. Review schedules and verify that the dashboard can insert and update rows in <code>correlateops_settings</code>. In queued mode start a worker and allow time for a heartbeat before checking readiness. For a database-backed session or cache, install the host tables separately. A remote host gets configuration checks only. The remote <code>correlateops:test</code> command can send a real request.</p>
+<p><strong>Capture health → Setup checks</strong> shows the checks in the web process. Use the command on your deployment host to verify console schedule registration. The <a href="php-storage.html#upgrade-local-storage">storage preview</a> includes setup guidance and keeps its storage-specific exit status. Missing tables before installation are expected.</p>
+<h3 id="repair-dashboard-routes">Repair dashboard routes</h3>
+<p>When the dashboard is enabled, <strong>Dashboard routes</strong> checks each page and action registered by the package. It compares the route name, URI, prefix, domain, methods, controller, parameter constraints and declared <code>web</code> and dashboard middleware. A failure identifies the first missing or conflicting package route. The JSON result is <code>checks.routes</code>. A missing optional table is a separate storage issue.</p>
+<ol>
+<li>Check the configured dashboard path and look for a host route with the same name or path. Run <code>php artisan route:list --name=correlateops.dashboard</code> locally on the affected deployment. Also check the path with <code>php artisan route:list --path=correlateops</code>, replacing <code>correlateops</code> with your configured prefix. A host route can take over the same URL under another name. Keep host route output private.</li>
+<li>Resolve conflicts. If the deployment caches configuration and you changed it, rebuild that cache first. Run <code>php artisan route:cache</code> for cached deployments or <code>php artisan route:clear</code> to remove a leftover cache on an uncached deployment.</li>
+<li>Restart affected long-running processes. Run <code>php artisan correlateops:doctor</code> again and compare <strong>Capture health → Setup checks</strong>. Each process checks the routes it loaded. If only the web process still sees old routes, verify that it serves the same release and reload its PHP workers to pick up changed files.</li>
+</ol>
+<p>An administrator who opens a bookmarked Settings form with a missing or mismatched save route gets a recovery page. When the package receives a submission, it checks both the save and return routes before writing. A stale form that fails this check leaves the saved values unchanged. Once registration is repaired, reopen Settings and review the current values before submitting again.</p>
+<p>Doctor reads registration metadata. It cannot confirm that a host middleware group starts sessions or enforces CSRF. Before serving traffic, verify that guest requests redirect to the dashboard login and that an authenticated administrator can open the affected page.</p>
+<h3 id="unattended-setup">Unattended setup</h3>
+<p>Run <code>php artisan correlateops:install --force --no-interaction</code> for storage only. This accepts the effective cached configuration, skips account creation and leaves the environment file alone. Confirm the selected connection and path before applying. Missing web prerequisites are reported separately. A disabled dashboard needs no login. Otherwise configure the application key, persistent sessions and cache, refresh route caches as needed and create the first admin with <code>php artisan correlateops:admin</code>. Run <code>php artisan correlateops:doctor</code> before serving traffic.</p>
+<p>Reruns preserve completed migrations and existing administrators. The installer uses a per-connection file lock under <code>storage/framework</code>. A second installer sharing this storage exits with a retry message. Run setup from one deployment process when hosts have independent storage. Keep normal migration and publishing commands out of that interval.</p>
+<p><strong>If setup stops</strong> — Review the named file, selected database and its migration history. Preserve edited copies and compare them with the package source. Use regular files and directories. A missing table with a recorded migration, duplicate records or a table without a matching record needs investigation. Back up the database and reconcile the interrupted migration before retrying. The installer never rewrites migration history to bypass a conflict. Its <code>--force</code> option only skips confirmation.</p>
+<h3 id="separate-monitoring-database">Separate monitoring database</h3>
+<p>For the default Laravel connection, including when you explicitly select it, keep using <code>database/migrations</code>. If your application relies on a squashed schema dump, initialize the host database first. Laravel skips its initial dump after any migration is recorded. Guided setup stops if the shared database has an empty migration history and a matching Laravel schema dump is waiting.</p>
+<p>A guided install applies pending package files in their own batch. An ordinary Laravel rollback on that connection can undo the latest batch, including CorrelateOps tables if they were installed last. Review the batch and preserve data before any rollback.</p>
+<p>For a different connection, configure it in Laravel and set <code>CORRELATEOPS_CONNECTION=monitor</code> before clearing cached configuration. Replace <code>monitor</code> with that connection's name. Use the same guided installer. It publishes to <code>database/correlateops</code>, outside the host migration directory. Keep that directory dedicated to the package. Normal application deployments can continue to use <code>php artisan migrate</code> on the default database.</p>
+<p>For <strong>manual setup</strong> of all features on a new separate database, use the following sequence. Laravel's publishing command bypasses the guided checks. Before publishing, verify that both directories are regular directories, there are no old copies under <code>database/migrations</code>, and the host does not register <code>database/correlateops</code> for automatic discovery. Before migrating, check that only package files are present and that there is no unintended schema dump for that connection. Laravel can still load a dump when using <code>--path</code>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan config:clear
+php artisan vendor:publish --provider='CorrelateOps\LaravelPhp\CorrelateOpsServiceProvider'
+php artisan migrate --database=monitor --path=database/correlateops
+php artisan correlateops:admin
+</code></pre>
+<p>For a single feature, keep its publish tag and filename. Replace <code>database/migrations/</code> in the feature instructions with <code>database/correlateops/</code> and include <code>--database=monitor</code>. For example, after publishing the Events tag, run <code>php artisan migrate --database=monitor --path=database/correlateops/2026_12_15_000000_create_correlateops_events_table.php</code>.</p>
+<p>Check <code>php artisan migrate:status --database=monitor --path=database/correlateops</code> before rollback. After backing up the data and stopping capture, workers and scheduled tasks, <code>php artisan migrate:rollback --database=monitor --path=database/correlateops</code> reverses matching files in the latest batch. <strong>This drops those tables and their data.</strong> A partial setup may span multiple batches. Check each batch and roll back dependent features first.</p>
+<h3 id="earlier-published-copies">Earlier published copies</h3>
+<p>If you installed on a separate connection with an earlier version, check the host's <code>database/migrations</code> <strong>before the next ordinary migration</strong>. Laravel can still discover old files there even after a package update. The guided installer stops if it finds an old copy. Manual publishing does not remove it.</p>
+<ol>
+<li>Back up both databases and any published files. Compare the package migration names, tables and batches on both connections. Check the connection aliases used during the original installation. If the retired development file <code>2026_12_16_000001_use_integer_correlateops_event_keys.php</code> is present, review its history and archive it outside both migration directories.</li>
+<li>If the files belong exclusively to the separate database and the default database never applied them, move the reviewed package files to <code>database/correlateops</code> with their original filenames. Preserve edits and compare any existing destination files before moving them. Leave host migrations in place.</li>
+<li>If both databases contain package tables or migration records, determine which data each host uses before changing anything. Do not drop tables, delete migration records or overwrite files to silence a conflict.</li>
+<li>Run <code>php artisan correlateops:install --plan</code> with the intended connection, review the <a href="php-storage.html#upgrade-local-storage">upgrade steps</a> and confirm <code>php artisan correlateops:test</code> in local mode. Check that the host's pending migrations contain no copies for the separate connection.</li>
+</ol>
+<h3 id="local-defaults">Local defaults</h3>
+<p>Local storage, synchronous writes and seven-day retention are the defaults. Capture starts with reportable exceptions and failed jobs. Laravel registers the dashboard routes at <code>/correlateops</code> when the package loads. Complete setup before serving traffic so storage and the independent administrator account are ready. The local service defaults to Laravel’s <code>app.name</code> (normally <code>APP_NAME</code>). Environment comes from <code>app.env</code> and release is optional. Use short, non-sensitive identifiers.</p>
+<p>A valid service identifier such as <code>BillingAPI</code> keeps its exact spelling. For names with spaces or other unsupported characters, the package uses Laravel’s slug format. For example, <code>APP_NAME=&quot;North Shop&quot;</code> becomes <code>north-shop</code>. Set <code>CORRELATEOPS_SERVICE</code> to override the default or distinguish apps whose names produce the same identifier. Use 1–128 characters, starting with a letter or digit and containing only ASCII letters, digits, dots, underscores, plus signs and hyphens.</p>
+<p><strong>Keeping an existing service name</strong> — Set <code>CORRELATEOPS_SERVICE=laravel</code> to retain the previous default scope. A different service name hides earlier events, rules and incidents and leaves pending notifications in the old scope. Existing records stay unchanged. Refresh cached configuration and restart long-lived processes after changing either setting.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php.html"><span>Previous</span>Quick start</a><a href="php-storage.html"><span>Next</span>Database and schema</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#store-events-locally">Store events locally</a><a href="#guided-installation">Guided installation</a><a href="#verify-your-first-alert">Verify your first alert</a><a href="#check-setup">Check setup</a><a href="#repair-dashboard-routes">Repair dashboard routes</a><a href="#unattended-setup">Unattended setup</a><a href="#separate-monitoring-database">Separate monitoring database</a><a href="#earlier-published-copies">Earlier published copies</a><a href="#local-defaults">Local defaults</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

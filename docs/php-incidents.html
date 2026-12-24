@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-edition="php">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Incident management for CorrelateOps on Laravel PHP v0.1.2. Enable the dashboard and install Alerts first.">
+  <title>Incident management · Laravel PHP · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="php-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=php"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel PHP docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-php">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose package"><a href="php-incidents.html" aria-current="page">Laravel PHP</a><a href="go-rules.html">Laravel Go</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html" aria-current="page">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="php.html">Laravel PHP</a><a href="php-releases.html">v0.1.2</a></div>
+      <article>
+        <h1>Incident management</h1>
+        <h2 id="manage-local-incidents">Manage local Incidents</h2>
+<p><a href="php-dashboard.html#enable-the-dashboard">Enable the dashboard</a> and <a href="php-rules.html#manage-local-alerts">install Alerts</a> first. Publish the optional migration and run it on the monitoring connection. For a separate database, <a href="php-setup.html#separate-monitoring-database">change both the connection and the migration path</a>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-incident-migrations
+php artisan migrate --path=database/migrations/2026_12_15_000005_create_correlateops_incidents_tables.php
+</code></pre>
+<p>If routes are cached, run <code>php artisan route:cache</code>. Restart long-lived processes. This adds the <strong>Incidents</strong> section at <code>/correlateops/incidents</code> under the default dashboard path. No new schedule, queue worker or notification destination is required.</p>
+<h3 id="declare-and-investigate">Declare and investigate</h3>
+<ol>
+<li>Select an Alert with status <strong>Open</strong> or <strong>Acknowledged</strong> and choose <strong>Declare incident</strong>. Enter a title of up to 120 characters, summarize the impact and select the Incident severity. Each Alert can be the source of one Incident. The source Alert keeps its own severity, acknowledgement and resolution.</li>
+<li>Select <strong>Assign to me</strong> to take ownership. An Incident starts unassigned. Its owner can release it with a reason. Another dashboard admin can take over, including after the previous account is revoked. All dashboard admins can respond for the configured service and application environment. Ownership records responsibility without changing access.</li>
+<li><strong>Acknowledge incident</strong> is available once during declaration or investigation. <strong>Start investigation</strong> moves the response forward independently of acknowledgement. Use <strong>Add note</strong> to record findings. The timeline shows the dashboard admin and local time with the UTC offset for each change. Refresh before resubmitting if another responder changed the record.</li>
+<li>Open <strong>Evidence</strong> to see the events counted when the Incident was declared. Later matches appear on the linked Alert. Use <strong>Start mitigation</strong> to record the intervention and <strong>Start monitoring</strong> to explain what changed.</li>
+<li>From monitoring, enter a resolution summary, a recovery assessment and one supporting Event ID. Select a recent Event or paste its 32-character ID from <strong>Events</strong>. The package checks that the Event is retained in the same service and environment and has a valid timestamp through the current UTC second. It checks again when you submit. If the time is invalid or ahead of the dashboard, choose another Event or wait for the clock to catch up. The form keeps your draft. The responder decides whether the Event supports recovery. Choose <strong>Resolve incident</strong>, then review the source Alert separately.</li>
+</ol>
+<p><strong>Time unavailable</strong> means the dashboard cannot confirm a recorded time. The Event ID and original evidence links remain available while the record is retained. You can still follow the link or continue through the execution timeline. An invalid timestamp cannot verify recovery. Existing resolutions and assessments stay unchanged.</p>
+<p>During declaration or investigation, <strong>Cancel incident</strong> ends the response with a reason. Cancelled Incidents are read-only. A resolved Incident can only be <a href="php-incidents.html#review-and-close-incidents">reviewed and closed</a> when the optional review migration is installed. Their source Alerts remain linked. If the source Alert is still open, it can still generate a pending notification. Acknowledge or resolve the Alert itself to stop delivery of a pending opening notification.</p>
+<p>Keep secrets, personal data and raw request or exception details out of Incident text. Summaries, notes, reasons and assessments are limited to 500 characters each. They are stored locally and visible to all dashboard admins. The dashboard displays current admin email addresses and labels revoked accounts as former admins. Incident text is excluded from Alert webhooks.</p>
+<p>When an incident action fails validation, the dashboard focuses the field and explains what to correct beside it. Only screened entries for that action appear again in the response. For example, an invalid recovery Event ID leaves the resolution summary and assessment available to edit. A rejected credential paste is cleared. If the error concerns the whole action, follow the summary instead. Rules and incidents warn before leaving unsaved edits when the browser supports it. Drafts are not stored in local or session storage. If another operator changed the record, review the latest version before submitting again.</p>
+<p>The dashboard rejects recognizable credentials in operator text and removes unsafe fields from drafts. It can miss personal data, unfamiliar keys and secrets without labels. It masks recognizable credentials in previous narrative fields with <code>[removed]</code> on display. The original records remain stored. Follow the <a href="php-privacy.html">data inventory and exposure guidance</a> if a secret entered monitoring data.</p>
+<h3 id="incident-retention-and-rollback">Incident retention and rollback</h3>
+<p>Pruning protects the source Signal and its events throughout the investigation, even after the Alert is resolved. After resolution or cancellation, it protects the evidence for at least the configured retention period measured from that action. The same minimum applies to the selected recovery Event and its Signal, if any. An active Incident can hold evidence indefinitely.</p>
+<p>After this period the Incident and its timeline are removed when the source Alert is pruned. Other open Alerts on the same Signal can delay removal. A recovery Event can expire separately after its retention period. Its ID, kind, timestamp and release stay on the Incident until the Incident is removed.</p>
+<p>To uninstall, pause pruning and dashboard changes, then roll back the Incidents migration before Alerts. Rollback permanently deletes <code>correlateops_incidents</code> and <code>correlateops_incident_timeline</code> and removes their evidence protection. It leaves Alerts, Signals, Events, dashboard accounts and notification records intact.</p>
+<h2 id="review-and-close-incidents">Review and close Incidents</h2>
+<p>Install <a href="php-incidents.html#manage-local-incidents">local Incidents</a> first. Publish the optional review migration in the Laravel application. Use the same monitoring database. For a separate database, <a href="php-setup.html#separate-monitoring-database">change both the connection and the migration path</a>.</p>
+<pre tabindex="0"><code class="language-sh">php artisan vendor:publish --tag=correlateops-review-migrations
+php artisan migrate --path=database/migrations/2026_12_16_000000_create_correlateops_incident_reviews_table.php
+</code></pre>
+<p>If routes are cached, run <code>php artisan route:cache</code>. Restart long-lived processes. Existing resolved Incidents with a saved resolution and recovery reference are eligible. Without the migration, the existing workflow ends at resolution.</p>
+<ol>
+<li>Open <strong>Incidents → Resolved</strong>, select an Incident and choose <strong>Review</strong>. Check the recovery assessment, timeline and evidence.</li>
+<li>Describe the root cause and lessons learned. If the cause remains uncertain, say what you know and what you could not verify.</li>
+<li>Choose <strong>No further work required</strong> and explain why, or <strong>Handed off to a dashboard admin</strong> and describe the remaining actions. For a handoff, enter an active dashboard admin’s email and a tracking reference of up to 120 characters. The reference is plain text. Arrange the handoff yourself. The package does not contact the owner, create tasks or access a tracker.</li>
+<li>Explain why no known work blocks closure. If a blocker remains, leave the Incident resolved. Choose <strong>Close incident</strong> once the review is complete. Any signed-in dashboard admin can close the Incident and becomes the accountable reviewer. The original Incident owner stays unchanged.</li>
+</ol>
+<p>Each narrative field allows up to 500 characters. Keep credentials, raw evidence and private details out of the text. All dashboard admins for the service and environment can read the review. The dashboard stores admin IDs, displays their current email addresses and labels revoked accounts as former admins. No review data is sent to webhooks.</p>
+<p><strong>Closed</strong> Incidents are read-only. The review, status and timeline entry are saved together. A stale or duplicate submission cannot replace a saved review. The source Alert and original resolution stay unchanged. Closing restarts the minimum evidence retention period from the closure time. Waiting for review does not delay normal pruning of resolved Incidents. Pruning an Incident also removes its review.</p>
+<h3 id="find-incident-follow-ups">Find incident follow-ups</h3>
+<p>Open <strong>Incidents → Follow-ups</strong> to see retained work handed off in closure reviews for the current service and environment. The list shows up to 20 entries per page, newest closure first. It includes the incident title, work summary, recipient, tracking reference and closure time. Focus or hover over the relative time for the exact time in the application timezone.</p>
+<p>Select the incident title to open its read-only <strong>Review</strong>. Switch to <strong>Timeline</strong> or <strong>Evidence</strong> to investigate. <strong>← Follow-ups</strong> returns to the same list page. The recipient can differ from the incident owner. A revoked recipient appears as <strong>Former admin</strong>.</p>
+<p>Use the reference to check progress with your team. The list records the handoff at closure and has no completion status. Reviews that require no further work remain under <strong>Closed</strong>. The tab uses the existing optional review migration and disappears if it is absent. Normal incident retention applies.</p>
+<h3 id="roll-back-incident-reviews">Roll back incident reviews</h3>
+<p>To roll back, pause pruning and dashboard changes and roll back the review migration before the Incidents migration. Rollback permanently deletes reviews and closure timeline entries, restores affected Incidents to <strong>Resolved</strong> and restores their original resolution timestamps for retention.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="php-notifications.html"><span>Previous</span>Notifications</a><a href="php-retention.html"><span>Next</span>Retention</a></nav>
+      <footer>
+        <a href="php-license.html">Community License</a>
+        <a href="php-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#manage-local-incidents">Manage local Incidents</a><a href="#declare-and-investigate">Declare and investigate</a><a href="#incident-retention-and-rollback">Incident retention and rollback</a><a href="#review-and-close-incidents">Review and close Incidents</a><a href="#find-incident-follow-ups">Find incident follow-ups</a><a href="#roll-back-incident-reviews">Roll back incident reviews</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel PHP docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>
