@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Health and troubleshooting for CorrelateOps on Laravel Rust v0.1.0. Run laravel correlateops:doctor or laravel correlateops:doctor --json.">
+  <title>Health and troubleshooting · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php.html">PHP</a><a href="go.html">Go</a><a href="rust-diagnostics.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html" aria-current="page">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Health and troubleshooting</h1>
+        <h2 id="diagnose-a-problem">Diagnose a problem</h2>
+<p>Run <code>laravel correlateops:doctor</code> or <code>laravel correlateops:doctor --json</code>. A ready result describes installation. The scheduler status measures the last successful detection pass, including manual runs. The storage worker status measures the last completed drain, including idle passes. These timestamps cannot prove that a scheduler process is still running. Direct mode with no backlog does not require a separate worker.</p>
+<ul>
+<li><strong>Never</strong> means no successful pass has been recorded. <strong>Stale</strong> means more than three minutes have elapsed. Check scheduler logs and run one pass manually. A manual pass can deliver configured notifications.</li>
+<li><strong>Detection is behind</strong> means at least 100 events or recovery checks are due, the sampled oldest event or recovery deadline is over three minutes old, or at least one complete heartbeat window awaits evaluation. <code>last_run_limited</code> records a signals command ending at a batch or time limit. A full batch alone cannot prove more work remains. Check counts again after <code>laravel correlateops:signals --catch-up</code>.</li>
+<li><strong>Clock skew</strong> means the stored time is more than five seconds ahead. Check clocks before changing rules.</li>
+<li><strong>Rejected</strong> and <strong>failed</strong> count batches for this scope. The dashboard also shows unconfirmed observations on the current web process. This separate, in-memory counter includes timeouts and admission failures, may overlap durable counters and resets at restart. Capacity counts observations displaced or refused by the eight-item request limit. Admission counts a full flush queue. Writer wait means the deadline passed before obtaining a writer. Write unconfirmed means the storage future timed out and the write outcome can be unknown. Storage error includes database and admission errors during storage. The doctor command runs in its own process. Check <strong>Settings</strong> on the affected web instance for its counters.</li>
+<li>Missing tables or a database outage can prevent all durable reporting. Use host logs and an independent health check. Monitor slow queries and retention under expected load before enabling more collectors.</li>
+</ul>
+<h3 id="automation">Automation</h3>
+<p>The JSON keys <code>status</code>, <code>ready</code>, <code>admin</code>, <code>driver</code> and <code>review_schema_dump</code> cover installation. <code>capture</code>, <code>capture_enabled_by_host</code>, <code>storage</code> and <code>collectors</code> describe the effective host policy. Inspect <code>operations</code> separately. It can be null when diagnostics are unavailable.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Keys in <code>operations</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capture and storage</td>
+<td><code>latest</code>, <code>process_losses</code>, <code>pending</code>, <code>oldest</code>, <code>rejected</code>, <code>failed</code>, <code>worker_at</code></td>
+</tr>
+<tr>
+<td>Detection</td>
+<td><code>scheduler_at</code>, <code>last_run_limited</code>, <code>pending_events</code>, <code>oldest_event</code>, <code>overdue_windows</code>, <code>recoveries_due</code>, <code>detection_lag</code></td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td><code>pending_deliveries</code>, <code>oldest_delivery</code>, <code>sending</code>, <code>failed_deliveries</code>, <code>uncertain</code>, <code>skipped</code></td>
+</tr>
+<tr>
+<td>Cleanup</td>
+<td><code>pruned_at</code>, <code>oldest_retained</code>, <code>expired_sample</code>, <code>protected_sample</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Times are Unix microseconds or null. Sampled event, recovery, delivery and expiry counts use 1,001 to mean more than 1,000. The oldest unchecked event uses the earliest occurrence time among the first 1,001 unevaluated IDs. The uncertain count refers to the latest 1,001 failed deliveries. No configured destination appears in the report.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-retention.html"><span>Previous</span>Retention</a><a href="rust-upgrade.html"><span>Next</span>Upgrades</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#diagnose-a-problem">Diagnose a problem</a><a href="#automation">Automation</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

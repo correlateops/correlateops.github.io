@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Settings and access for CorrelateOps on Laravel Rust v0.1.0. CorrelateOps stores settings and observations on the default host database.">
+  <title>Settings and access · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-settings.html">PHP</a><a href="go-capture.html">Go</a><a href="rust-settings.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html" aria-current="page">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Settings and access</h1>
+        <p>CorrelateOps stores settings and observations on the default host database. The application name and environment define a scope. Keep both values the same across your web processes, scheduler and workers. A rename selects a different scope. Include the monitoring tables in your backup and restore plan. If records disappear after a deployment, compare the service and environment at the top of the dashboard with the previous values and confirm the default connection. Restore the original configuration consistently and restart long-lived processes before creating replacement accounts or rules. Separate deployments use separate scopes.</p>
+<h2 id="start-here">Start here</h2>
+<p><strong>Overview</strong> links to open alerts, active incidents, recent events and detection health. On a new deployment, follow <strong>First steps</strong> to verify a receipt, the scheduler and your first rule.</p>
+<p><strong>Settings</strong> shows effective collection, host thresholds, the latest observed example per collector in a sample of 1,000 arrivals, channel readiness and the last 20 preference changes. Capture, retention and time zone persist in the host database through redeployments. Save from one tab at a time. If another operator changes the revision, reload and review their change. Invalid fields keep safe draft values.</p>
+<ul>
+<li><strong>Capture</strong> pauses new observations and holds pending batches. Existing rules, including missing heartbeat checks, still run. Pause the relevant rule as well during planned downtime. A host-level restriction always takes priority. Set thresholds and source location policy in the host, then restart long-running processes.</li>
+<li><strong>Time zone</strong> starts at a valid host <code>APP_TIMEZONE</code> or UTC. A saved IANA zone overrides it. Use <strong>Save with host default time zone</strong> to resume following the host. This button also saves the other preferences on the form. Expand relative times for a date and offset. Detection windows use UTC instants across daylight saving changes.</li>
+<li><strong>Retention</strong> accepts 1–365 days and defaults to 30. Select <strong>Preview retention</strong> before saving. It estimates expired and protected raw events from the oldest 1,001 expired records. It makes no policy change. An accurate full count may require a separate database report.</li>
+</ul>
+<h2 id="dashboard-administrators">Dashboard administrators</h2>
+<p>Use <code>laravel correlateops:admin</code> interactively to create an operator. List up to 100 accounts with <code>laravel correlateops:admins</code> on a trusted terminal. Rotate a password with <code>laravel correlateops:password</code> or revoke an account with <code>laravel correlateops:disable-admin</code>. Both revoke its dashboard sessions. Reassign ongoing incidents before disabling an operator. Keep another active operator in this scope. Disabled identities remain in history. Rotation cannot enable them. Provision a replacement with a different email.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-storage.html"><span>Previous</span>Compatibility and databases</a><a href="rust-capture.html"><span>Next</span>Capture and investigation</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#start-here">Start here</a><a href="#dashboard-administrators">Dashboard administrators</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

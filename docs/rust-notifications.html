@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Notifications for CorrelateOps on Laravel Rust v0.1.0. Dashboard alerts require no provider.">
+  <title>Notifications · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-notifications.html">PHP</a><a href="go-notifications.html">Go</a><a href="rust-notifications.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html" aria-current="page">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Notifications</h1>
+        <h2 id="choose-a-destination">Choose a destination</h2>
+<p>Dashboard alerts require no provider. Destinations belong to the host configuration. Set them in the web and scheduler environments and restart long-lived processes when the values change. Never put secrets into rule fields. Select a channel on the rule only after confirming the destination. Example values below are placeholders.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Host settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email</td>
+<td>Set <code>CORRELATEOPS_ALERT_EMAIL</code> to one recipient. Use the host's configured mailer and sender. The log mailer only records a preview state.</td>
+</tr>
+<tr>
+<td>Slack</td>
+<td><code>CORRELATEOPS_ALERT_SLACK_URL</code> using an HTTPS incoming webhook on hooks.slack.com.</td>
+</tr>
+<tr>
+<td>Discord</td>
+<td><code>CORRELATEOPS_ALERT_DISCORD_URL</code> using an HTTPS webhook on discord.com.</td>
+</tr>
+<tr>
+<td>Telegram</td>
+<td><code>CORRELATEOPS_ALERT_TELEGRAM_TOKEN</code> and numeric <code>CORRELATEOPS_ALERT_TELEGRAM_CHAT_ID</code>.</td>
+</tr>
+<tr>
+<td>Signed webhook</td>
+<td><code>CORRELATEOPS_ALERT_WEBHOOK_ENABLED=true</code>, a trusted HTTPS <code>CORRELATEOPS_ALERT_WEBHOOK_URL</code> and a private <code>CORRELATEOPS_ALERT_WEBHOOK_SECRET</code> of at least 32 bytes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Set <code>APP_URL</code> to the canonical HTTPS origin to include a dashboard link. Local HTTP links are limited to loopback. Outgoing content includes the application name, environment, event type, UTC window, severity, count at opening and public alert ID. Use the optional <strong>Public notification label</strong> to distinguish similar rules, for example <code>checkout.latency</code>. It follows the same grammar as a custom marker. Choose names suitable for all recipients. The operator's private rule name, source details and evidence stay in the dashboard. Sign-in can return the operator to an opened alert in the same scope. The dashboard-only <strong>Preview email</strong> link uses a synthetic example.</p>
+<p>For <a href="https://laravel.com/rust/docs/mail">Laravel's built-in mailers</a>, the package uses the default mailer. To connect directly to SMTP enable the optional <code>smtp</code> feature on the dependency. The SMTP adapter uses <a href="https://docs.rs/lettre/latest/lettre/transport/smtp/struct.AsyncSmtpTransport.html">Lettre</a> and the host's <code>MAIL_MAILER=smtp</code>, <code>MAIL_HOST</code>, <code>MAIL_PORT</code>, <code>MAIL_FROM_ADDRESS</code> and optional paired <code>MAIL_USERNAME</code> and <code>MAIL_PASSWORD</code>. Port 465 uses implicit TLS. Other ports require STARTTLS, with 587 as the default. This adapter only sends CorrelateOps alerts. It does not configure other application mail.</p>
+<p>Webhook recipients receive a JSON POST with <code>event</code> set to <code>alert.opened</code>, an <code>alert</code> object and the public ID in <code>Idempotency-Key</code>. Verify <code>X-CorrelateOps-Signature</code> using the signing key and HMAC-SHA256 over the Unix timestamp from <code>X-CorrelateOps-Timestamp</code>, a literal dot and the exact raw body. The signature is prefixed by <code>v1=</code> and encoded as lowercase hexadecimal. Use a constant-time comparison, limit timestamp skew and deduplicate by public ID.</p>
+<h2 id="check-delivery">Check delivery</h2>
+<p>The scheduler records pending delivery in the alert transaction. It drains up to ten deliveries per command invocation, including a full catch-up run, with a 12-second admission budget and at most six seconds per send. External requests do not follow redirects. An unavailable or changed destination blocks delivery. Review the host configuration, select the channel again and save the rule for future openings. A changed rule or an alert acknowledged or resolved before the delivery claim skips pending delivery. A send already in progress may finish.</p>
+<p><strong>Skipped</strong> means the alert or rule no longer qualifies. <strong>Destination changed</strong> means the host configuration differs from the one approved on the rule. Check that the web and scheduler processes have the same current configuration. Restart old processes and review the channel selection. <strong>Preview</strong> means no external send was attempted. <strong>Sent</strong> means the configured transport accepted the message. <strong>Delivery unconfirmed</strong> can mean an interrupted network request or worker. Check provider records before taking action. The package does not automatically retry an ambiguous delivery. Rule history identifies the operator who made the change. Recipient addresses, destination URLs and credentials stay out of channel details and delivery receipts.</p>
+<p>A selected notification channel is tied to the operator session and the destination configured when the form opened. If that destination changes, preview and save require a fresh selection. The old rule and its queued deliveries cannot silently authorize a replacement.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-signals.html"><span>Previous</span>Scheduled detection</a><a href="rust-incidents.html"><span>Next</span>Incident management</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#choose-a-destination">Choose a destination</a><a href="#check-delivery">Check delivery</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

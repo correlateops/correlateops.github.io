@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Upgrades for CorrelateOps on Laravel Rust v0.1.0. Check the change history, back up the host and rehearse the update with a separate copy.">
+  <title>Upgrades · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-upgrade.html">PHP</a><a href="go-upgrade.html">Go</a><a href="rust-upgrade.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html" aria-current="page">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Upgrades</h1>
+        <h2 id="update-a-populated-trial">Update a populated trial</h2>
+<p>Check the <a href="rust-releases.html">change history</a>, back up the host and rehearse the update with a separate copy. Do not delete the migration history, reset the database or copy an unrelated PHP or Go schema. Quiesce web traffic, schedulers and workers, and keep the application name and environment stable. Record pending batch counts and unchecked events before proceeding. <strong>Preserve queued batches until migration 19 has finished.</strong> Running the old storage worker takes away the queue IDs needed to distinguish arrivals before and after activation. Keep all old workers and schedulers stopped. Review the dependency lockfile and rebuild the application.</p>
+<p>A complete migration 18 schema with its migration ledger reports <code>pending</code> before migration 19. A partial schema or mismatched ledger can report <code>blocked</code>. Check the actual schema, any dump and <code>laravel migrate:status</code> before proceeding. Never bypass these checks by editing the migration table. Run the reviewed forward migrations once.</p>
+<p>Migration 19 adds arrival boundaries, queue time ranges, job grouping, recovery tracking, cleanup cursors and indexes. Schedule time and space for index creation on populated tables. Previously drained events keep their stored IDs. For legacy events already drained but still unevaluated, original queue admission times cannot be recovered. Review their eligibility and the channels on active rules before allowing the scheduler to send anything. If you need a fresh cutoff, save a new revision for an affected rule before restarting detection. Doing that deliberately excludes all prior arrivals from the new revision. For outstanding legacy batches the migration estimates eligibility from enqueue and rule-history times. Without that audit entry it treats the existing queue as historical. Clock differences can affect the estimate. An old pending batch lacks a time range and can defer heartbeat checks until drained. Keep a backup and inspect active rules and pending work after upgrading.</p>
+<p>Check preflight and doctor again and compare the preserved data counts. Run the new build's <code>laravel correlateops:work</code> to drain a batch while capture is enabled. Recheck pending work and any failures. Restart web, scheduler and worker processes on that same build. Verify login, a new receipt and the next scheduled pass. Detection can send configured notifications. Applying migrations again should find no pending steps.</p>
+<p>If the update fails, stop and inspect the failed step. Do not assume transactional DDL or a rollback across database engines. Use the rehearsed, compatible application build and database backup together if restoration is necessary.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-diagnostics.html"><span>Previous</span>Health and troubleshooting</a><a href="rust-faq.html"><span>Next</span>Common questions</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#update-a-populated-trial">Update a populated trial</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

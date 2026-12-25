@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#082535">
-  <meta name="description" content="Common questions for CorrelateOps on Laravel Go v0.1.1. Use a separate database for each edition.">
+  <meta name="description" content="Common questions for CorrelateOps on Laravel Go v0.1.1. Use a separate database for each edition, including Laravel Rust.">
   <title>Common questions · Laravel Go · CorrelateOps</title>
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="stylesheet" href="guide.css">
@@ -27,7 +27,7 @@
   </header>
   <div class="frame columns">
     <aside aria-label="Guide navigation">
-      <nav class="selector" aria-label="Choose package"><a href="php-faq.html">Laravel PHP</a><a href="go-faq.html" aria-current="page">Laravel Go</a></nav>
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-faq.html">PHP</a><a href="go-faq.html" aria-current="page">Go</a><a href="rust-faq.html">Rust</a></nav>
       <details class="contents" open>
         <summary>Browse guides</summary>
         <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html" aria-current="page">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
@@ -38,7 +38,7 @@
       <article>
         <h1>Common questions</h1>
         <h2 id="can-the-php-and-go-dashboards-share-a-database">Can the PHP and Go dashboards share a database?</h2>
-<p>Use a separate database for each edition. Their monitoring tables have overlapping names and different schemas. Check the <a href="go-storage.html#driver-matrix">driver matrix</a> before you install.</p>
+<p>Use a separate database for each edition, including <a href="https://github.com/correlateops/laravel-rust">Laravel Rust</a>. Their monitoring tables have overlapping names and different schemas. Check the <a href="go-storage.html#driver-matrix">driver matrix</a> before you install.</p>
 <h2 id="where-is-the-go-package-documentation">Where is the Go package documentation?</h2>
 <p>Start with <a href="go.html#installation">installation</a> and <a href="go-capture.html">capture settings</a>. The <a href="https://pkg.go.dev/github.com/correlateops/laravel-go?tab=versions">Go module index</a> lists versions. The package uses the <a href="go-license.html">Community License</a>, so pkg.go.dev currently limits the documentation it displays.</p>
 <h2 id="which-package-do-i-register">Which package do I register?</h2>
@@ -65,7 +65,7 @@
       <label id="search-label" for="query">Search Laravel Go docs</label>
       <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
     </div>
-    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
     <div role="status" id="count"></div>
     <div class="results" id="results"></div>
   </dialog>

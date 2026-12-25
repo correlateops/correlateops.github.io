@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Quick start for CorrelateOps on Laravel Rust v0.1.0. Find slow requests, recurring exceptions and failed jobs in your Laravel Rust application.">
+  <title>Quick start · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php.html">PHP</a><a href="go.html">Go</a><a href="rust.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html" aria-current="page">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Quick start</h1>
+        <p><strong>Find slow requests, recurring exceptions and failed jobs in your Laravel Rust application.</strong> Group events by source, set separate alert rules for queries and HTTP responses, and investigate an incident from its first alert through recovery.</p>
+<p><a href="https://crates.io/crates/correlateops-laravel-rust">View on crates.io</a> · <a href="https://docs.rs/correlateops-laravel-rust/0.1.0/">Rust API reference</a></p>
+<h2 id="installation">Installation</h2>
+<p>Use a <a href="https://laravel.com/rust/docs/installation">Laravel Rust</a> <strong>0.5.0</strong> host with its application key, default web middleware, sessions, cache and database configured. The <a href="rust-storage.html">compatibility guide</a> covers SQLite, PostgreSQL and MySQL. Use a separate database from the PHP and Go editions.</p>
+<pre tabindex="0"><code class="language-sh">cargo add correlateops-laravel-rust@0.1.0
+</code></pre>
+<p>Reported exceptions and permanent asynchronous job failures are captured by default. <a href="rust-capture.html#trace-a-slow-operation">Enable timings</a> for slow requests, queries and jobs. Wrap selected outgoing calls and opt into log markers as needed. Notifications require a configured destination and an explicit choice on a rule.</p>
+<p>See <a href="rust-setup.html">installation and upgrades</a> and <a href="rust-security.html">security guidance</a>. The <a href="rust-license.html">CorrelateOps Community License 1.0</a> permits free use in personal and commercial applications, including paid client work. It restricts standalone redistribution, resale and offering the monitoring software itself as a hosted service.</p>
+<h2 id="register-the-provider">Register the provider</h2>
+<p>Register the provider once in the existing application builder in <code>src/app.rs</code>. Keep your authentication, routing, middleware and other providers.</p>
+<pre tabindex="0"><code class="language-rust">.with_providers(|providers| {
+    providers.add(correlateops_laravel_rust::CorrelateOpsServiceProvider);
+})
+</code></pre>
+<p>Adding the dependency alone does not activate monitoring. After registration the package uses the host's default connection, application name and environment. This also applies in production. Review the intended database before running any migration.</p>
+<pre tabindex="0"><code class="language-sh">laravel correlateops:install --json
+laravel migrate:status
+</code></pre>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Preflight status</th>
+<th>Meaning and action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending</code></td>
+<td>The database needs a fresh install or the complete migration 18 schema awaits migration 19. Review <strong>all</strong> host migrations and any initial schema dump.</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>The database is unavailable or the existing schema is incomplete. Investigate before migrating.</td>
+</tr>
+<tr>
+<td><code>ready</code></td>
+<td>The expected package schema was found. Check the separate <code>admin</code> and <code>ready</code> fields.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The installer is read-only. Laravel runs pending host and package migrations together. Use your normal backup and deployment process. On an empty development host with the complete pending set approved, run the following.</p>
+<pre tabindex="0"><code class="language-sh">laravel migrate
+laravel correlateops:admin
+laravel correlateops:doctor
+</code></pre>
+<p>Enter your administrator email and a password of at least 12 characters and at most 72 bytes. The password prompts need a terminal. Open <code>/correlateops/login</code> on the host. A host user account does not confer dashboard access. Change a password with <code>laravel correlateops:password</code> to revoke existing sessions for that administrator.</p>
+<p>Run <code>laravel correlateops:doctor --json</code> in automation. The exit code is 1 when required schema or administrator checks fail. It does not insert a test event, check write permissions or send a notification. Use the <a href="rust.html#first-event">first event</a> check to verify a write.</p>
+<p>See <a href="rust-settings.html">storage and operations</a> for dashboard settings, the optional queue, retention and scheduler diagnostics.</p>
+<h2 id="first-event">First event</h2>
+<ol>
+<li>Run <code>laravel correlateops:test</code>. It writes a named custom receipt directly to the host database. Leave capture enabled.</li>
+<li>Sign in at <code>/correlateops/login</code>. On <strong>Events</strong>, paste the public ID into <strong>Filters</strong> and open the result. Check the exact timestamp and the application name and environment. <strong>Overview</strong> links to setup, active incidents and alerts needing attention.</li>
+<li>Start <code>laravel schedule:work</code> in development. In production, arrange for <code>laravel schedule:run</code> once a minute through the host scheduler. Verify a recent detection pass and inspect pending work in <strong>Settings</strong> or <code>laravel correlateops:doctor</code>.</li>
+<li>On a disposable host, trigger a reported error from a web or API handler. A plain 500 response without a reported error creates no exception. The host's own logging policy still applies.</li>
+</ol>
+<p><strong>Events</strong> shows 50 arrivals per page. Filter by type, HTTP method, exact route template, public ID or relative period. <strong>Older events</strong> and <strong>Back to results</strong> preserve the selection. <strong>Exceptions</strong> ranks up to 50 sources from the latest 1,000 exceptions by category, method and registered route. Follow a source to page through its occurrences. Expand relative times to inspect the local date and offset.</p>
+<figure><a href="slow-requests.png" aria-label="View full size. The Rust dashboard compares 235 slow requests across four routes. Checkout has the highest P95."><img src="slow-requests.png" alt="The Rust dashboard compares 235 slow requests across four routes. Checkout has the highest P95." loading="lazy" width="1280" height="920"></a><figcaption>Sample data. Select the image to see the full dashboard.</figcaption></figure><h2 id="first-alert">First alert</h2>
+<p>See the <a href="rust-rules.html">rules and delivery guide</a> for per-event filters, missing heartbeats, cooldown, recovery and optional destinations.</p>
+<ol>
+<li>Open <strong>Rules</strong> and enable <strong>Repeated exceptions</strong>. Historical events stay out of this rule. The dashboard shares the host's application name and environment with the scheduler.</li>
+<li>Trigger the same reportable failure three times in a single 15-minute UTC interval. The error category, method and registered route must match. A custom test receipt is a different event type.</li>
+<li>Wait for the next scheduled pass or run <code>laravel correlateops:signals</code> once. The scheduled command can make up to five bounded passes. A manual run can send selected notifications.</li>
+<li>Check <strong>Signals</strong> for matching groups and <strong>Alerts</strong> for opened alerts. Three matches produce medium severity, ten in the same interval raise it to high. Open an alert to see its evidence and activity. This starter rule only records dashboard alerts.</li>
+</ol>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-setup.html"><span>Next</span>Installation steps</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#installation">Installation</a><a href="#register-the-provider">Register the provider</a><a href="#first-event">First event</a><a href="#first-alert">First alert</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

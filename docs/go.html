@@ -27,7 +27,7 @@
   </header>
   <div class="frame columns">
     <aside aria-label="Guide navigation">
-      <nav class="selector" aria-label="Choose package"><a href="php.html">Laravel PHP</a><a href="go.html" aria-current="page">Laravel Go</a></nav>
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php.html">PHP</a><a href="go.html" aria-current="page">Go</a><a href="rust.html">Rust</a></nav>
       <details class="contents" open>
         <summary>Browse guides</summary>
         <nav class="chapters" aria-label="Laravel Go guides"><section><h2>Get started</h2><a href="go.html" aria-current="page">Quick start</a><a href="go-storage.html">Database support</a></section><section><h2>Monitor</h2><a href="go-capture.html">Capture and investigation</a><a href="go-rules.html">Alerts and incidents</a><a href="go-notifications.html">Notifications</a></section><section><h2>Operate</h2><a href="go-delivery.html">Queue workers</a><a href="go-webhooks.html">Webhooks</a><a href="go-upgrade.html">Upgrades</a><a href="go-removal.html">Removal</a></section><section><h2>Reference</h2><a href="go-faq.html">Common questions</a><a href="go-releases.html">Release notes</a><a href="go-security.html">Security</a><a href="go-license.html">License</a></section></nav>
@@ -89,7 +89,7 @@ laravel correlateops:signals
       <label id="search-label" for="query">Search Laravel Go docs</label>
       <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
     </div>
-    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
     <div role="status" id="count"></div>
     <div class="results" id="results"></div>
   </dialog>

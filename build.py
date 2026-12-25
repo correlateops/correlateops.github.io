@@ -1,4 +1,4 @@
-"""Build the static CorrelateOps site from two tagged public releases."""
+"""Build the static CorrelateOps site from pinned public releases."""
 import argparse
 import html
 import json
@@ -17,8 +17,9 @@ OUT = ROOT / 'docs'
 EDITIONS = {
     'php': ('Laravel PHP', 'v0.1.2', '97fa6931ad22693a4dd90df65cd93c673f2d9c2d368113a8d780916714dfc916'),
     'go': ('Laravel Go', 'v0.1.1', 'aea41fe4d4dc8114dc6e3cfae84e375cefeeaae263b2158630653b96367c2adf'),
+    'rust': ('Laravel Rust', 'v0.1.0', '1f099284aed18f8bd769a6bca39106a1a38104bdf359031f0fbb583bc1140b1c'),
 }
-# Keys that also occur in the other edition link to the corresponding chapter.
+# Keys that also occur in other editions link to the corresponding chapter.
 # Each part after the first starts at an exact heading in the public document.
 CHAPTERS = {
     'php': [
@@ -55,7 +56,24 @@ CHAPTERS = {
         ('docs/webhook-delivery.md', [('webhooks','Webhooks')]),
         ('docs/upgrade.md', [('upgrade','Upgrades')]),
         ('docs/removal.md', [('removal','Removal')]),
-    ]
+    ],
+    'rust': [
+        ('README.md', [
+            ('', 'Quick start'),
+            ('incidents', 'Incident management', 'Resolve an incident'),
+            ('capture', 'Capture and investigation', 'Trace a slow operation'),
+        ]),
+        ('INSTALL.md', [('setup', 'Installation steps'), ('upgrade', 'Upgrades', 'Update a populated trial')]),
+        ('docs/compatibility.md', [('storage', 'Compatibility and databases')]),
+        ('docs/rules.md', [('rules', 'Alerts and rules'), ('notifications', 'Notifications', 'Choose a destination')]),
+        ('docs/operations.md', [
+            ('settings', 'Settings and access'),
+            ('signals', 'Scheduled detection', 'Scheduler'),
+            ('retention', 'Retention', 'Retention and archives'),
+            ('delivery', 'Queued capture', 'Optional queued capture'),
+            ('diagnostics', 'Health and troubleshooting', 'Diagnose a problem'),
+        ]),
+    ],
 }
 ORDER = {
     'php': [('Get started', ['', 'setup', 'storage', 'settings', 'dashboard']),
@@ -63,6 +81,9 @@ ORDER = {
             ('Operate', ['retention','privacy','delivery','remote','upgrade','removal'])],
     'go': [('Get started', ['', 'storage']), ('Monitor', ['capture','rules','notifications']),
            ('Operate', ['delivery','webhooks','upgrade','removal'])],
+    'rust': [('Get started', ['', 'setup', 'storage', 'settings']),
+             ('Monitor', ['capture', 'rules', 'signals', 'notifications', 'incidents']),
+             ('Operate', ['delivery', 'retention', 'diagnostics', 'upgrade'])],
 }
 COMMON = [('faq','Common questions'),('releases','Release notes'),('security','Security'),('license','License')]
 MATCH = {
@@ -70,7 +91,15 @@ MATCH = {
     'signals':'rules', 'incidents':'rules', 'webhooks':'notifications',
     'collectors':'capture', 'privacy':'capture','retention':'capture',
 }
-ASSETS = {'php': 'overview.png', 'go': 'alert-rules.png'}
+# Release image, intrinsic dimensions, position in the quick start and accessible description.
+PREVIEWS = {
+    'php': ('overview.png', 2700, 2020, 'investigate-a-slow-checkout',
+            'Two checkout incidents and a day of monitoring activity in the PHP dashboard.'),
+    'go': ('alert-rules.png', 1360, 960, 'investigate-a-slow-checkout',
+           'The Go dashboard with distinct alert rules for exceptions, database queries and response times.'),
+    'rust': ('slow-requests.png', 1280, 920, 'first-alert',
+             'The Rust dashboard compares 235 slow requests across four routes. Checkout has the highest P95.'),
+}
 MD = MarkdownIt('commonmark', {'html':False}).enable('table')
 escape = html.escape
 
@@ -91,11 +120,15 @@ def slug(title):
     return re.sub(r'[^\w -]', '', title.lower()).replace(' ', '-')
 
 
-def split_document(doc, text, parts):
+def split_document(edition, doc, text, parts):
     text = re.sub(r'^# .*\n', '', text.lstrip(), count=1).strip()
     if doc == 'README.md':
         intro, rest = text.split('## Installation\n',1)
-        overview = next(line for line in intro.splitlines() if line.startswith('**Self-hosted'))
+        overview = next(line for line in intro.splitlines() if line.startswith('**'))
+        if edition == 'rust':
+            version = EDITIONS[edition][1].removeprefix('v')
+            overview += ('\n\n[View on crates.io](https://crates.io/crates/correlateops-laravel-rust)'
+                         f' · [Rust API reference](https://docs.rs/correlateops-laravel-rust/{version}/)')
         text = overview+'\n\n## Installation\n'+rest
     positions = [0]
     for key, title, first in parts[1:]:
@@ -114,7 +147,7 @@ def split_document(doc, text, parts):
 def collect(edition, repo):
     product, version, revision = EDITIONS[edition]
     pages, urls = {}, {}
-    image = ASSETS[edition]
+    image = PREVIEWS[edition][0]
     (OUT/image).write_bytes(read_public(repo, revision, 'docs/images/'+image))
     other_docs = [('faq.md',[COMMON[0]]), ('CHANGELOG.md',[COMMON[1]]),
                   ('SECURITY.md',[COMMON[2]]), ('LICENSE',[COMMON[3]])]
@@ -124,13 +157,15 @@ def collect(edition, repo):
         else:
             text = read_public(repo, revision, doc).decode().replace('\r\n','\n')
         if doc == 'CHANGELOG.md':
-            assert re.search(r'^## (\S+)', text, re.M)[1] == version
+            first = re.search(r'^## (\S+)', text, re.M)
+            if not first or first[1].removeprefix('v') != version.removeprefix('v'):
+                raise ValueError(f'Check {product} changelog against {version}')
         urls[doc] = filename(edition,parts[0][0])
         if doc == 'LICENSE':
             pages['license'] = {'doc':doc, 'title':'License', 'sections':[], 'tokens':[], 'raw':text}
             continue
         seen = set()
-        for key, name, section in split_document(doc,text,parts):
+        for key, name, section in split_document(edition,doc,text,parts):
             tokens = MD.parse(section)
             sections = []
             for i, token in enumerate(tokens):
@@ -187,18 +222,15 @@ def article(edition, key, page, urls, index):
     rendered = rendered.replace('<table>', '<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>').replace('</table>', '</table></div>')
     rendered = rendered.replace('<pre>', '<pre tabindex="0">')
     if not key:
-        if edition == 'php':
-            img = 'overview.png'
-            alt = 'Two checkout incidents and a day of monitoring activity in the PHP dashboard.'
-            width,height = 2700,2020
-        else:
-            img = 'alert-rules.png'
-            alt = 'The Go dashboard with distinct alert rules for exceptions, database queries and response times.'
-            width,height = 1360,960
+        img, width, height, before, alt = PREVIEWS[edition]
+        alt = escape(alt)
         figure = (f'<figure><a href="{img}" aria-label="View full size. {alt}">'
                   f'<img src="{img}" alt="{alt}" loading="lazy" width="{width}" height="{height}"></a>'
                   '<figcaption>Sample data. Select the image to see the full dashboard.</figcaption></figure>')
-        rendered = rendered.replace('<h2 id="investigate-a-slow-checkout">', figure+'<h2 id="investigate-a-slow-checkout">')
+        heading = f'<h2 id="{before}">'
+        if rendered.count(heading) != 1:
+            raise ValueError(f'Check {edition} screenshot position before {before}')
+        rendered = rendered.replace(heading, figure + heading)
     return rendered
 
 
@@ -233,7 +265,8 @@ def build(edition, repo):
         page = pages[key]
         title = page['title']
         document = article(edition, key, page, urls, index)
-        products = ''.join(navlink(alternate(edition,key,e),label,e==edition) for e,(label,*_) in EDITIONS.items())
+        products = ''.join(navlink(alternate(edition, key, e), label.removeprefix('Laravel '), e == edition)
+                           for e, (label, *_) in EDITIONS.items())
         sections = ''
         if page['sections']:
             sections = '<h2>On this page</h2>'+''.join(navlink('#'+anchor,label) for label,anchor in page['sections'])

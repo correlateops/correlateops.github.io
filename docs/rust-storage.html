@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Compatibility and databases for CorrelateOps on Laravel Rust v0.1.0. Updated on 25 December 2026.">
+  <title>Compatibility and databases · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-storage.html">PHP</a><a href="go-storage.html">Go</a><a href="rust-storage.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html" aria-current="page">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Compatibility and databases</h1>
+        <p>Updated on 25 December 2026. Development uses Rust and Cargo 1.100.1, Laravel CLI 0.5.1 and Laravel Rust 0.5.0. Only the recorded Rust toolchain has been tested. The framework is in beta. The crate requires this exact framework release.</p>
+<div class="table" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Integration</th>
+<th>Current status</th>
+<th>Evidence or limitation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registration</td>
+<td>Explicit host step</td>
+<td>One provider in <code>src/app.rs</code>. Repeated registration tests preserve one route set. A host path collision fails startup. Disable the dashboard if the host owns <code>/correlateops</code>.</td>
+</tr>
+<tr>
+<td>Migration</td>
+<td>Explicit host step</td>
+<td>The package registers nineteen forward migrations. Preflight reads schema, applicable migration records and initial dump state. A populated migration 18 database upgraded on PostgreSQL. Laravel runs the complete reviewed set.</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>Automatic with the default feature</td>
+<td>MiniJinja views, embedded CSS and package sessions. Real host and administrator accounts with the same address can sign out independently. Thirty minutes idle, eight hours absolute lifetime.</td>
+</tr>
+<tr>
+<td>Error capture</td>
+<td>Automatic after registration</td>
+<td>Reported failures including framework-caught handler panics in Laravel web and API middleware. The host can ignore errors. Unmatched routes, raw status-only responses, work outside the request and application startup failures have no coverage guarantee.</td>
+</tr>
+<tr>
+<td>Methods</td>
+<td>Framework boundary</td>
+<td>GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS, TRACE and CONNECT work on explicit routes. The <a href="https://github.com/laravel/rust-framework/blob/v0.5.0/crates/http/src/routing/router.rs">0.5.0 router</a> rejects QUERY registration. Requests to a route supporting the other nine return 405 for QUERY. Normalization, stored filters and rule matching support QUERY. Unknown stored methods normalize to OTHER at capture.</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Restricted fields</td>
+<td>No message, body, raw URL, header, cookie, SQL, argument or stack capture. An optional static exception category and Rust filename and line identify an application call site. Host logs remain under application control.</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Best effort</td>
+<td>One policy read with a zero-row schema probe. Direct server writes share an admission row before a transactional batch insert. SQLite serializes writes. Buffered admission uses a bounded database transaction. Up to eight events per request. At most 32 pending flushes per provider instance. SQLite uses one writer. Server drivers use one writer per three pool slots, with a minimum of one and a ceiling of three. A 25 ms deadline includes up to 15 ms waiting for a writer. Missing tables, timeout and saturation can lose events. The dashboard separates capacity, admission, writer wait, write timeout and storage error counts per process. A process restart resets that count.</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Tested configurations</td>
+<td>SQLite, PostgreSQL 16 and MySQL 8.0.46 passed independent single-driver consumers. Each checks migrations, login, simultaneous first receipts, a rule, queued capture, concurrent drains, replay and cleanup. The server trials also exercise the last free queue slot and the final failed retry under contention. The browser demo uses PostgreSQL. MariaDB and SQL Server remain unverified. No cross-language schema sharing.</td>
+</tr>
+<tr>
+<td>Framework build</td>
+<td>Driver required</td>
+<td>Laravel Rust 0.5.0's database crate fails to compile when no concrete driver is enabled. Host feature unification provides one driver. Standalone commands are in the <a href="rust.html">README</a>.</td>
+</tr>
+<tr>
+<td>Detection</td>
+<td>Scheduled</td>
+<td>The Laravel scheduler runs the detector each minute. It processes up to 100 stored rows per pass, up to five passes per scheduled run. PostgreSQL and MySQL consumers check concurrent rule activation, activation during a worker rollback and late commits.</td>
+</tr>
+<tr>
+<td>Incident handling</td>
+<td>Dashboard</td>
+<td>Scoped recovery, evidence snapshots, activity history and optimistic concurrency. Recovery requires a valid custom receipt. Closing or cancelling an incident is permanent.</td>
+</tr>
+<tr>
+<td>Timings</td>
+<td>Automatic when enabled</td>
+<td>Request middleware and query listener. Optional safe filename and line for queries and markers. Raw SQL and values are never stored.</td>
+</tr>
+<tr>
+<td>Outgoing and logs</td>
+<td>Explicit host step</td>
+<td>Wrap a Laravel pending request with outgoing. Use named custom and log markers inside web or API requests. Automatic tracing subscriber replacement and third-party clients are outside this scope.</td>
+</tr>
+<tr>
+<td>Queue</td>
+<td>Automatic on asynchronous workers</td>
+<td>One JobProcessed outcome per attempt. Permanent failures enabled by default. Optional slow successes and retrying jobs. The sync driver emits no worker events.</td>
+</tr>
+<tr>
+<td>Storage queue</td>
+<td>Optional database buffer</td>
+<td>Bounded admission, retry, duplicate delivery, paused capture and private payloads in SQLite. A real PostgreSQL restart and two concurrent drains produced one five-event batch. The database buffer can lose observations under sustained concurrent traffic. Compare both modes against the same host and inspect unconfirmed writes.</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>Dashboard and commands</td>
+<td>Settings history, IANA time zones, scheduler and worker timestamps, cleanup every two minutes with a manual dry run and bounded catch-up. Existing alert evidence and incident receipts survive cleanup.</td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td>Explicit per rule</td>
+<td>Email with a fake Laravel mailer, SMTP message construction and a loopback sink rejecting a missing STARTTLS offer. Chat and signed webhook requests were inspected locally. Live transport acceptance is unverified.</td>
+</tr>
+</tbody>
+</table></div>
+<p>External delivery requires host destinations plus explicit rule selection. The host supplies the database, queue worker and scheduler. For database-mounted sessions and caches include the host framework's own database traffic when assessing overhead. Admission and latency numbers are development targets. Measure again under realistic production load before making capacity claims.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-setup.html"><span>Previous</span>Installation steps</a><a href="rust-settings.html"><span>Next</span>Settings and access</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

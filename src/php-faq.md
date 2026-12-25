@@ -2,7 +2,7 @@
 
 ## Do I need another server?
 
-No. Local monitoring uses Laravel’s database connection. Start with the [installation guide](README.md#installation) and enable the collectors you want under Settings. If you also run the Go edition, give it a separate database.
+No. Local monitoring uses Laravel’s database connection. Start with the [installation guide](README.md#installation) and enable the collectors you want under Settings. If you also run [Laravel Go](https://github.com/correlateops/laravel-go) or [Laravel Rust](https://github.com/correlateops/laravel-rust), give each edition a separate database.
 
 ## Can I sign in with my application user?
 

@@ -27,7 +27,7 @@
   </header>
   <div class="frame columns">
     <aside aria-label="Guide navigation">
-      <nav class="selector" aria-label="Choose package">$products</nav>
+      <nav class="selector" aria-label="Choose Laravel package">$products</nav>
       <details class="contents" open>
         <summary>Browse guides</summary>
         <nav class="chapters" aria-label="$product guides">$navigation</nav>
@@ -53,7 +53,7 @@
       <label id="search-label" for="query">Search $product docs</label>
       <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
     </div>
-    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
     <div role="status" id="count"></div>
     <div class="results" id="results"></div>
   </dialog>

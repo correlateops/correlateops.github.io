@@ -28,6 +28,22 @@ const go = {
   alert: "go.html#check-capture-and-alerting"
 };
 
+const rust = {
+  command: "cargo add correlateops-laravel-rust@0.1.0",
+  image: "slow-requests.png",
+  width: 1280,
+  height: 920,
+  alt: "The Rust dashboard compares 235 slow requests across four routes. Checkout has the highest P95.",
+  caption: "Slow requests · Laravel Rust demo",
+  steps: instruction("Add the crate to a Laravel Rust 0.5.0 app. Register ", "CorrelateOpsServiceProvider", " in ", "src/app.rs", ", review the pending migrations and create a dashboard administrator."),
+  verify: instruction("Run ", "laravel correlateops:test", " in development. Find the printed ID in Events. Enable request timings to see slow routes in Performance."),
+  capture: "rust-capture.html#trace-a-slow-operation",
+  alert: "rust.html#first-alert"
+};
+
+const packages = {php, go, rust};
+const options = [...document.querySelectorAll('input[name="framework"]')];
+
 function instruction(...parts) {
   const block = document.createElement("p");
   parts.forEach((text, index) => {
@@ -39,9 +55,9 @@ function instruction(...parts) {
 }
 
 function selectPackage() {
-  const useGo = document.querySelector("input[name=framework]:checked").value === "go";
-  const config = useGo ? go : php;
-  const edition = useGo ? "go" : "php";
+  const selected = options.find(input => input.checked);
+  const edition = selected.value;
+  const config = packages[edition];
   const repo = "https://github.com/correlateops/laravel-" + edition;
   const command = byId("install");
   command.replaceChildren();
@@ -49,7 +65,7 @@ function selectPackage() {
     if (index) command.append("/", document.createElement("wbr"));
     command.append(part);
   }
-  byId("which").textContent = useGo ? "Laravel Go" : "Laravel PHP";
+  byId("which").textContent = selected.labels[0].textContent;
   byId("guide").href = edition + ".html#installation";
   byId("docs").href = edition + ".html";
   byId("faq").href = edition + "-faq.html";
@@ -72,7 +88,8 @@ function selectPackage() {
 byId("choices").disabled = false;
 function readEdition() {
   const edition = new URLSearchParams(location.search).get("package");
-  document.querySelector(edition === "go" ? "input[value=go]" : "input[value=php]").checked = true;
+  const selected = options.find(input => input.value === edition) || options[0];
+  selected.checked = true;
   selectPackage();
 }
 byId("choices").addEventListener("change", () => {

@@ -27,7 +27,7 @@
   </header>
   <div class="frame columns">
     <aside aria-label="Guide navigation">
-      <nav class="selector" aria-label="Choose package"><a href="php-incidents.html" aria-current="page">Laravel PHP</a><a href="go-rules.html">Laravel Go</a></nav>
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-incidents.html" aria-current="page">PHP</a><a href="go-rules.html">Go</a><a href="rust-incidents.html">Rust</a></nav>
       <details class="contents" open>
         <summary>Browse guides</summary>
         <nav class="chapters" aria-label="Laravel PHP guides"><section><h2>Get started</h2><a href="php.html">Quick start</a><a href="php-setup.html">Installation options</a><a href="php-storage.html">Database and schema</a><a href="php-settings.html">Settings and workers</a><a href="php-dashboard.html">Dashboard access</a></section><section><h2>Monitor</h2><a href="php-investigation.html">Investigate events</a><a href="php-capture.html">Capture and sampling</a><a href="php-collectors.html">Collectors</a><a href="php-signals.html">Scheduled detection</a><a href="php-rules.html">Alerts and rules</a><a href="php-notifications.html">Notifications</a><a href="php-incidents.html" aria-current="page">Incident management</a></section><section><h2>Operate</h2><a href="php-retention.html">Retention</a><a href="php-privacy.html">Data inventory</a><a href="php-delivery.html">Delivery and retries</a><a href="php-remote.html">Remote reporting</a><a href="php-upgrade.html">Upgrades</a><a href="php-removal.html">Removal</a></section><section><h2>Reference</h2><a href="php-faq.html">Common questions</a><a href="php-releases.html">Release notes</a><a href="php-security.html">Security</a><a href="php-license.html">License</a><a href="php-feedback.html">Give feedback</a></section></nav>
@@ -96,7 +96,7 @@ php artisan migrate --path=database/migrations/2026_12_16_000000_create_correlat
       <label id="search-label" for="query">Search Laravel PHP docs</label>
       <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
     </div>
-    <input autofocus type="search" id="query" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
     <div role="status" id="count"></div>
     <div class="results" id="results"></div>
   </dialog>

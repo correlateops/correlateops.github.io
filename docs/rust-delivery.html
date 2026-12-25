@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Queued capture for CorrelateOps on Laravel Rust v0.1.0. Direct capture is the default.">
+  <title>Queued capture · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-delivery.html">PHP</a><a href="go-delivery.html">Go</a><a href="rust-delivery.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html" aria-current="page">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Queued capture</h1>
+        <h2 id="optional-queued-capture">Optional queued capture</h2>
+<p>Direct capture is the default. To buffer short bursts, set the following in the host application builder. Restart processes after changing host configuration.</p>
+<pre tabindex="0"><code class="language-rust">.with_config(|config, _| {
+    config.section_mut::&lt;correlateops_laravel_rust::CorrelateOpsConfig&gt;().queued = true;
+})
+</code></pre>
+<p>Buffering still needs the host database on the request path. It adds a transaction and defers the final event insert. Benchmark both modes with your own traffic. Both modes on a database server allow one concurrent writer per three configured pool connections, rounded down, with a minimum of one and maximum of three per application instance. SQLite uses one writer. Up to 32 flushes may be outstanding. A flush can wait up to 15 ms for a writer within the 25 ms overall deadline. The buffer locks admission for the scope while checking capacity and inserting. Small pools shared by many requests can produce substantial losses. Start with direct mode and check the counters under load before opting into buffering. Only sanitized observations enter this table. Laravel job payloads normally include <a href="https://laravel.com/rust/docs/context">the calling context</a>, including hidden values. The package keeps its queue separate and uses no unique dispatch or application job payload. The scheduler consumes the queue automatically. Run <code>laravel correlateops:work</code> to drain one additional batch of up to 100 entries without triggering detection. Your normal <code>queue:work</code> processes the host's jobs independently.</p>
+<p>The database queue holds 512 batches per scope, each with up to eight observations and a 16 KiB encoding limit. A full queue rejects new batches. An interrupted worker rolls back the claim along with any inserts. Every event has an idempotency key. A failed batch gets two more attempts, eligible after 30 and 60 seconds respectively. The third failure discards the batch and increments the durable failure counter. Switching to direct storage lets the scheduler finish existing work. Pausing capture holds the backlog until capture resumes.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-incidents.html"><span>Previous</span>Incident management</a><a href="rust-retention.html"><span>Next</span>Retention</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#optional-queued-capture">Optional queued capture</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

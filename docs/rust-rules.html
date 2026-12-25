@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Alerts and rules for CorrelateOps on Laravel Rust v0.1.0. In Rules → New rule choose Slow query and enter a name.">
+  <title>Alerts and rules · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-rules.html">PHP</a><a href="go-rules.html">Go</a><a href="rust-rules.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html" aria-current="page">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Alerts and rules</h1>
+        <h2 id="start-with-two-rules">Start with two rules</h2>
+<p>In <strong>Rules → New rule</strong> choose <strong>Slow query</strong> and enter a name. Start with one event per 15 minutes. Use the same form to add an independent <strong>Slow HTTP request</strong> rule. For a route filter, enter a registered template from <strong>Events</strong> or a prefix such as <code>orders/*</code>. Enable the corresponding collectors in the host first.</p>
+<ol>
+<li>Choose <strong>Preview matches</strong>. The preview scans at most 1,000 retained events of this type, shows five examples and counts threshold crossings. It ignores cooldown and delivery. A missing heartbeat preview only describes retained missed checks.</li>
+<li>Select <strong>Create rule</strong>, then exercise the operation again. Only new arrivals after activation count. There are up to 12 saved rules per application and environment, including paused rules.</li>
+<li>Run the Laravel scheduler. Open <strong>Signals</strong> to see groups below the threshold and <strong>Alerts</strong> to see openings. The status includes acknowledged and resolved alerts.</li>
+<li>To change the rule, select its name. Saving or enabling starts a new version. Pausing discards unsaved edits. Use <strong>Delete rule</strong> and the confirmation checkbox to retire it. Existing evidence and <strong>Rule history</strong> remain.</li>
+</ol>
+<h2 id="which-events-qualify">Which events qualify</h2>
+<p>Each enabled revision starts from the events and buffered batches already stored in the current application and environment. A batch that arrived before activation stays historical when the scheduler drains it. New arrivals can match even if detection is delayed. Edits and re-enabling establish new boundaries. Use preview for historical investigation. See the <a href="rust-upgrade.html#update-a-populated-trial">upgrade notes</a> for legacy batches.</p>
+<p>Use the event detail to copy its exact stored label. Leave the label blank to match all labels except for a missing heartbeat, which requires one. The editor checks what the collector can emit. Examples include <code>SELECT</code> for a query, <code>warning · checkout.started</code> for a log and <code>orders.deferred</code> for a categorized exception. Job names match the stored worker label. With <strong>Per source</strong>, the same SQL operation at different call sites still belongs to one source if its method and route match.</p>
+<p><strong>Settings → Collectors</strong> shows host switches, inclusive capture thresholds and the last example among 1,000 arrivals. Preview the selected type to see its guidance before saving. A rule cannot turn on a disabled collector. After changing host settings, restart the web processes, scheduler and workers that use them.</p>
+<h2 id="interpret-the-numbers">Interpret the numbers</h2>
+<ul>
+<li>Window boundaries align to UTC and event time. For a five-in-ten-minutes rule, three matching events at 10:09 and two at 10:10 do not meet the threshold. A late arrival is counted in its own event window. The minimum is 1–1,000 occurrences over 1–1,440 minutes.</li>
+<li><strong>Per source</strong> separates category, request method and registered route. <strong>All together</strong> merges matching sources for one rule version. Automatic severity becomes high at ten occurrences. A fixed severity stays the same.</li>
+<li>A capture threshold of 500 ms includes exactly 500 ms. A <strong>Longer than</strong> filter of 500 excludes it. Empty filters match any value. A suffix wildcard matches a route prefix. A leading slash is optional. Status filters accept one code or a class such as <code>5xx</code>. QUERY is supported as a method label. A Laravel route can still reject that HTTP verb.</li>
+<li>A rule revision can open at most one alert per source and UTC window. Later matches in that window update the count and evidence, including after resolution. They cannot reopen a resolved alert or send a second opening message. If severity escalates before a stale action is submitted, review the updated count and severity before retrying.</li>
+<li><strong>Watching</strong> means a group has not reached its threshold. <strong>Suppressed</strong> means it met the threshold during cooldown. Open either group in <strong>Signals</strong> to review its window, threshold, evidence and explanation.</li>
+<li>Cooldown and quiet time are in minutes. Zero disables each feature. Cooldown suppresses a new opening in the same version and source, while the match still extends the quiet interval. After the interval an open or acknowledged alert from the active rule revision can resolve automatically. An older version stays available for manual review. An active incident needs an operator. A full event batch, a failed drain or pending storage work defers quiet recovery. A due check can extend its deadline if a newer matching group exists.</li>
+<li>For a <strong>Missing heartbeat</strong> check, enter the exact custom event label, a count of one and the required reporting interval. Leave other filters empty. The scheduler evaluates complete windows after activation and checks up to five overdue intervals per rule per pass. Emit a label such as <code>correlateops_laravel_rust::custom(&quot;checkout.started&quot;)</code> inside a monitored request. Start the label with a lowercase ASCII letter, then use lowercase ASCII letters, digits, dots, underscores or hyphens, up to 64 characters. Select a recently observed example or check <strong>Events</strong> first. An empty interval records a missed check. An overlapping queued batch defers the decision, even if capture is paused. Legacy heartbeat rules with impossible labels need correction before they run. Automatic resolution needs a later healthy interval and the configured quiet period.</li>
+</ul>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-capture.html"><span>Previous</span>Capture and investigation</a><a href="rust-signals.html"><span>Next</span>Scheduled detection</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#start-with-two-rules">Start with two rules</a><a href="#which-events-qualify">Which events qualify</a><a href="#interpret-the-numbers">Interpret the numbers</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

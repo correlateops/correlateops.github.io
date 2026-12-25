@@ -90,6 +90,9 @@ aside, .outline {
 }
 .selector { gap: .25rem; background: var(--wash); border: 1px solid var(--line); padding: .26rem; border-radius: .54rem }
 .selector a {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
   text-align: center;
   font-size: .86rem;
   line-height: 1.45;
@@ -102,7 +105,12 @@ aside, .outline {
   flex: 1;
   white-space: nowrap;
 }
-.selector [aria-current] { background: var(--night); color: var(--mint) }
+.selector a:focus-visible { outline-offset: -3px }
+.selector [aria-current]:focus-visible { outline-color: #ffd386 }
+.selector [aria-current] { background: var(--night); color: var(--mint); box-shadow: inset 0 0 0 1px var(--mint) }
+@media (forced-colors: active) {
+  .selector [aria-current] { text-decoration: underline }
+}
 .selector a:hover { text-decoration: underline }
 .chapters h2, .outline h2 {
   margin: 1.65rem 0 .48rem;

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Self-hosted exception tracking, request timelines, alerts and incident management for Laravel PHP and Laravel Go.">
+  <meta name="description" content="Self-hosted exception tracking, request timelines, alerts and incident management for Laravel PHP, Go and Rust.">
   <title>CorrelateOps — Self-hosted Laravel monitoring</title>
   <meta property="og:type" content="website">
-  <meta property="og:title" content="CorrelateOps for Laravel PHP and Laravel Go">
+  <meta property="og:title" content="CorrelateOps for Laravel PHP, Go and Rust">
   <meta property="og:description" content="Trace a slow checkout, set up alerts and investigate incidents inside your Laravel app.">
   <meta property="og:image" content="https://correlateops.github.io/overview.png">
   <meta property="og:image:alt" content="A sample CorrelateOps dashboard showing alerts and checkout incidents">
@@ -33,11 +33,12 @@
         <p>Find slow queries, trace failed requests and manage incidents inside your app. Your events stay in your database.</p>
         <fieldset id="choices" disabled>
           <legend class="sr">Select a package</legend>
-          <label><input type="radio" name="framework" value="php" checked><span>Laravel PHP</span></label>
-          <label><input type="radio" name="framework" value="go"><span>Laravel Go</span></label>
+          <label><input type="radio" name="framework" value="php" aria-label="Laravel PHP" checked><span><span class="prefix">Laravel </span>PHP</span></label>
+          <label><input type="radio" name="framework" value="go" aria-label="Laravel Go"><span><span class="prefix">Laravel </span>Go</span></label>
+          <label><input type="radio" name="framework" value="rust" aria-label="Laravel Rust"><span><span class="prefix">Laravel </span>Rust</span></label>
         </fieldset>
         <div class="command">
-          <code id="install">composer require correlateops/laravel-php</code>
+          <code id="install" translate="no">composer require correlateops/laravel-php</code>
           <button type="button" id="copy" disabled aria-label="Copy installation command" title="Copy installation command">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V6a3 3 0 0 1 3-3h8a2 2 0 0 1 2 2"/>
@@ -45,7 +46,10 @@
           </button>
         </div>
         <div class="links"><a id="guide" href="php.html#installation">Installation guide <span aria-hidden="true">→</span></a><span role="status" id="status"></span></div>
-        <noscript><a href="go.html#installation">Laravel Go installation guide</a></noscript>
+        <noscript>
+          <a href="go.html#installation">Laravel Go installation guide</a>
+          <a href="rust.html#installation">Laravel Rust installation guide</a>
+        </noscript>
       </div>
       <figure>
         <button id="enlarge" disabled aria-label="Enlarge dashboard screenshot" aria-haspopup="dialog">
@@ -89,6 +93,7 @@
     <span>CorrelateOps</span>
     <a href="php.html">PHP docs</a>
     <a href="go.html">Go docs</a>
+    <a href="rust.html">Rust docs</a>
     <a href="php-releases.html" id="releases">Release notes</a>
     <a href="php-license.html" id="terms">Community License</a>
     <a href="php-security.html" id="security">Security</a>

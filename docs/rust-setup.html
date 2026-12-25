@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Installation steps for CorrelateOps on Laravel Rust v0.1.0. Start with a working Laravel Rust 0.5.0 host using the default web middleware, application key, session, cache and one database connection.">
+  <title>Installation steps · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-setup.html">PHP</a><a href="go.html">Go</a><a href="rust-setup.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html" aria-current="page">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Installation steps</h1>
+        <p>Start with a working Laravel Rust 0.5.0 host using the default web middleware, application key, session, cache and one database connection. See the <a href="rust-storage.html">tested combinations</a>.</p>
+<h2 id="add-the-provider">Add the provider</h2>
+<ol>
+<li>From the host directory, <a href="rust.html#installation">add the dependency</a>. Check <code>cargo tree -i correlateops-laravel-rust</code> and <code>cargo tree -e features -i laravel-rust</code> to verify one framework version. Your host enables its own <code>database-postgres</code>, <code>database-mysql</code> or <code>database-sqlite</code> driver. Keep the default dashboard feature to embed the interface.</li>
+<li>In your existing application builder in <code>src/app.rs</code>, register the provider once. The host owns authentication middleware and routing outside the package prefix. Check for collisions under <code>/correlateops</code> and <code>/vendor/correlateops</code>.</li>
+</ol>
+<pre tabindex="0"><code class="language-rust">.with_providers(|providers| {
+    providers.add(correlateops_laravel_rust::CorrelateOpsServiceProvider);
+})
+</code></pre>
+<ol start="3">
+<li>Confirm the application name, environment and default database for all processes. Run <code>laravel correlateops:install --json</code> and <code>laravel migrate:status</code>. Check any schema dump and every pending migration, including changes from your host. The installer only reports readiness. A fresh database will report pending. Back up existing data and plan a maintenance window where appropriate.</li>
+<li>After reviewing the full pending set, run <code>laravel migrate</code>. Run preflight again and expect the schema status to be ready. Run <code>laravel correlateops:admin</code> interactively to create a separate operator. Then run <code>laravel correlateops:doctor</code> and open <code>/correlateops/login</code>.</li>
+<li>Leave capture enabled and run <code>laravel correlateops:test</code>. Open the stored receipt in <strong>Events</strong>. This verifies a direct database write. To exercise buffered capture, also trigger a real monitored request.</li>
+<li>Run <code>laravel schedule:work</code> in development or invoke <code>laravel schedule:run</code> each minute through the host scheduler in production. Check <strong>Overview</strong> and <strong>Settings</strong> for recent detection and any work still waiting. Run <code>laravel queue:work --queue=default</code> separately if the application sends jobs to that queue.</li>
+<li>In <strong>Rules</strong>, enable <strong>Repeated exceptions</strong> before generating three synthetic reported exceptions of the same category, method and registered route in one fixed 15-minute UTC window. Keep external channels off during this exercise. Inspect the alert and its evidence after the next scheduler pass. See <a href="rust-settings.html">operations</a> for retention and queue details.</li>
+</ol>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust.html"><span>Previous</span>Quick start</a><a href="rust-storage.html"><span>Next</span>Compatibility and databases</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#add-the-provider">Add the provider</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

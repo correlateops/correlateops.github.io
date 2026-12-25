@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-edition="rust">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#082535">
+  <meta name="description" content="Security for CorrelateOps on Laravel Rust v0.1.0. On the repository security page, choose Report a vulnerability to contact maintainers privately.">
+  <title>Security · Laravel Rust · CorrelateOps</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="rust-index.js"></script>
+  <script defer src="guide.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header>
+    <div class="frame bar">
+      <a class="brand" href="index.html?package=rust"><img src="mark.svg" width="36" height="36" alt="">CorrelateOps</a>
+      <span class="product">Documentation</span>
+      <button type="button" class="search" aria-haspopup="dialog" id="find" hidden>
+        <svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <span>Search<span class="full"> Laravel Rust docs</span></span><kbd>/</kbd>
+      </button>
+      <a class="repo" href="https://github.com/correlateops/laravel-rust">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="frame columns">
+    <aside aria-label="Guide navigation">
+      <nav class="selector" aria-label="Choose Laravel package"><a href="php-security.html">PHP</a><a href="go-security.html">Go</a><a href="rust-security.html" aria-current="page">Rust</a></nav>
+      <details class="contents" open>
+        <summary>Browse guides</summary>
+        <nav class="chapters" aria-label="Laravel Rust guides"><section><h2>Get started</h2><a href="rust.html">Quick start</a><a href="rust-setup.html">Installation steps</a><a href="rust-storage.html">Compatibility and databases</a><a href="rust-settings.html">Settings and access</a></section><section><h2>Monitor</h2><a href="rust-capture.html">Capture and investigation</a><a href="rust-rules.html">Alerts and rules</a><a href="rust-signals.html">Scheduled detection</a><a href="rust-notifications.html">Notifications</a><a href="rust-incidents.html">Incident management</a></section><section><h2>Operate</h2><a href="rust-delivery.html">Queued capture</a><a href="rust-retention.html">Retention</a><a href="rust-diagnostics.html">Health and troubleshooting</a><a href="rust-upgrade.html">Upgrades</a></section><section><h2>Reference</h2><a href="rust-faq.html">Common questions</a><a href="rust-releases.html">Release notes</a><a href="rust-security.html" aria-current="page">Security</a><a href="rust-license.html">License</a></section></nav>
+      </details>
+    </aside>
+    <main id="main" tabindex="-1">
+      <div class="edition"><a href="rust.html">Laravel Rust</a><a href="rust-releases.html">v0.1.0</a></div>
+      <article>
+        <h1>Security</h1>
+        <h2 id="report-a-concern">Report a concern</h2>
+<p>On the <a href="https://github.com/correlateops/laravel-rust/security">repository security page</a>, choose <strong>Report a vulnerability</strong> to contact maintainers privately. If the option is missing, open an issue asking only for a private reporting channel. Keep all details out of the public issue.</p>
+<p>In the private report, include the affected crate and Laravel Rust versions, database driver, expected and actual behavior, impact and a small reproduction using synthetic data. Omit credentials, application keys, session identifiers, customer records, delivery URLs, raw payloads and private logs.</p>
+<h2 id="protect-the-deployment">Protect the deployment</h2>
+<p>Protect the dashboard behind TLS and restrict operator access. Use an application key and production environment settings. The dashboard owns its administrator credentials and server-side sessions. Rotate a password using <code>laravel correlateops:password</code> to revoke that administrator's sessions. Keep authentication, rate limiting, cookies and CSRF middleware enabled. Operators share all dashboard privileges in their deployment. Review accounts with <code>laravel correlateops:admins</code>. Reassign active incidents and use <code>laravel correlateops:disable-admin</code> to revoke access when an operator leaves. Provision a replacement first if only one active operator remains.</p>
+<p>Only use safe operation names, route templates and short static labels. The application name, environment, alert ID, optional public notification label, time window and opening summary can leave the host through selected channels. Keep personal data and secrets out of operator notes. Source locations are opt-in. The application controls its own logs and job payloads. Scope separation by application name and environment prevents accidental mixing in dashboard queries. It cannot isolate mutually untrusted applications sharing database credentials.</p>
+<p>Back up the host database securely. Review permissions for monitoring history, incident notes, delivery state and retained evidence. The queue lives in the same database. Review every destination before enabling a notification rule and keep webhook secrets outside the repository. Local previews and offline tests cannot verify real delivery.</p>
+
+      </article>
+      <nav class="adjacent" aria-label="Adjacent guides"><a href="rust-releases.html"><span>Previous</span>Release notes</a><a href="rust-license.html"><span>Next</span>License</a></nav>
+      <footer>
+        <a href="rust-license.html">Community License</a>
+        <a href="rust-security.html">Security</a>
+        <a href="#main">Back to top ↑</a>
+      </footer>
+    </main>
+    <nav class="outline" aria-label="On this page"><h2>On this page</h2><a href="#report-a-concern">Report a concern</a><a href="#protect-the-deployment">Protect the deployment</a></nav>
+  </div>
+  <dialog aria-labelledby="search-label">
+    <div class="dialog-title">
+      <label id="search-label" for="query">Search Laravel Rust docs</label>
+      <button id="close" type="button">Close <span aria-hidden="true">×</span></button>
+    </div>
+    <input type="search" name="query" id="query" spellcheck="false" placeholder="Try slow queries, storage, email…" autocomplete="off" maxlength="120">
+    <div role="status" id="count"></div>
+    <div class="results" id="results"></div>
+  </dialog>
+</body>
+</html>

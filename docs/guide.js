@@ -2,7 +2,7 @@
 
 const byId = id => document.getElementById(id);
 const smallScreen = window.matchMedia("(max-width: 59rem)");
-const languages = {sh: "Terminal", php: "PHP", go: "Go", json: "JSON", dotenv: ".env"};
+const languages = {sh: "Terminal", php: "PHP", go: "Go", rust: "Rust", json: "JSON", dotenv: ".env"};
 const chapters = document.querySelector(".contents");
 function placeMenu() {
   chapters.open = !smallScreen.matches;

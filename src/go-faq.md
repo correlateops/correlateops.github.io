@@ -2,7 +2,7 @@
 
 ## Can the PHP and Go dashboards share a database?
 
-Use a separate database for each edition. Their monitoring tables have overlapping names and different schemas. Check the [driver matrix](docs/database-compatibility.md#driver-matrix) before you install.
+Use a separate database for each edition, including [Laravel Rust](https://github.com/correlateops/laravel-rust). Their monitoring tables have overlapping names and different schemas. Check the [driver matrix](docs/database-compatibility.md#driver-matrix) before you install.
 
 ## Where is the Go package documentation?
 
